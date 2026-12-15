@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, FileText, Layers, ShieldCheck, Wrench } from 'lucide-react';
 import {
   CONVERTER_LINKS,
@@ -10,17 +10,36 @@ import {
 import { Navbar } from './components/Navbar';
 import { AdSlot } from './components/AdSlot';
 import { DocumentWorkspace } from './components/DocumentWorkspace';
-import { ErrorDebuggerWorkspace } from './components/ErrorDebuggerWorkspace';
-import { PdfCompressorWorkspace } from './components/PdfCompressorWorkspace';
-import { ImageBatchConverter } from './components/converters/ImageBatchConverter';
-import { ImagesToPdfConverter } from './components/converters/ImagesToPdfConverter';
-import { PdfToJpgConverter } from './components/converters/PdfToJpgConverter';
-import { MergePdfConverter } from './components/converters/MergePdfConverter';
-import { UnlockPdfConverter } from './components/converters/UnlockPdfConverter';
 import { RouteSeoSections } from './components/RouteSeoSections';
-import { PresetsDirectory } from './components/PresetsDirectory';
-import { PolicyPages } from './components/PolicyPages';
 import { Footer } from './components/Footer';
+
+const ErrorDebuggerWorkspace = lazy(() =>
+  import('./components/ErrorDebuggerWorkspace').then((m) => ({ default: m.ErrorDebuggerWorkspace }))
+);
+const PdfCompressorWorkspace = lazy(() =>
+  import('./components/PdfCompressorWorkspace').then((m) => ({ default: m.PdfCompressorWorkspace }))
+);
+const ImageBatchConverter = lazy(() =>
+  import('./components/converters/ImageBatchConverter').then((m) => ({ default: m.ImageBatchConverter }))
+);
+const ImagesToPdfConverter = lazy(() =>
+  import('./components/converters/ImagesToPdfConverter').then((m) => ({ default: m.ImagesToPdfConverter }))
+);
+const PdfToJpgConverter = lazy(() =>
+  import('./components/converters/PdfToJpgConverter').then((m) => ({ default: m.PdfToJpgConverter }))
+);
+const MergePdfConverter = lazy(() =>
+  import('./components/converters/MergePdfConverter').then((m) => ({ default: m.MergePdfConverter }))
+);
+const UnlockPdfConverter = lazy(() =>
+  import('./components/converters/UnlockPdfConverter').then((m) => ({ default: m.UnlockPdfConverter }))
+);
+const PresetsDirectory = lazy(() =>
+  import('./components/PresetsDirectory').then((m) => ({ default: m.PresetsDirectory }))
+);
+const PolicyPages = lazy(() =>
+  import('./components/PolicyPages').then((m) => ({ default: m.PolicyPages }))
+);
 
 interface PendingHandoff {
   file: File;
@@ -336,47 +355,55 @@ export default function App() {
               />
             )}
 
-            {activeMode === 'debugger' && <ErrorDebuggerWorkspace />}
+            <Suspense
+              fallback={
+                <div className="min-h-[340px] rounded-2xl border border-[#E2E6EE] bg-white/80 flex items-center justify-center text-sm text-[#6B7280]">
+                  Loading workspace…
+                </div>
+              }
+            >
+              {activeMode === 'debugger' && <ErrorDebuggerWorkspace />}
 
-            {activeMode === 'pdf' && (
-              <PdfCompressorWorkspace
-                defaultCapKb={route.defaultPdfCapKb ?? 100}
-                handoffFile={pendingHandoff?.target === 'pdf' ? pendingHandoff.file : null}
-                onHandoffConsumed={clearPendingHandoff}
-              />
-            )}
+              {activeMode === 'pdf' && (
+                <PdfCompressorWorkspace
+                  defaultCapKb={route.defaultPdfCapKb ?? 100}
+                  handoffFile={pendingHandoff?.target === 'pdf' ? pendingHandoff.file : null}
+                  onHandoffConsumed={clearPendingHandoff}
+                />
+              )}
 
-            {activeMode === 'heic-to-jpg' && (
-              <ImageBatchConverter
-                key="heic"
-                variant="heic"
-                onSendToValidator={handleSendImageToValidator}
-              />
-            )}
+              {activeMode === 'heic-to-jpg' && (
+                <ImageBatchConverter
+                  key="heic"
+                  variant="heic"
+                  onSendToValidator={handleSendImageToValidator}
+                />
+              )}
 
-            {activeMode === 'webp-to-jpg' && (
-              <ImageBatchConverter
-                key="webp"
-                variant="webp"
-                onSendToValidator={handleSendImageToValidator}
-              />
-            )}
+              {activeMode === 'webp-to-jpg' && (
+                <ImageBatchConverter
+                  key="webp"
+                  variant="webp"
+                  onSendToValidator={handleSendImageToValidator}
+                />
+              )}
 
-            {activeMode === 'jpg-to-pdf' && (
-              <ImagesToPdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
-            )}
+              {activeMode === 'jpg-to-pdf' && (
+                <ImagesToPdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
+              )}
 
-            {activeMode === 'pdf-to-jpg' && (
-              <PdfToJpgConverter onSendImageToValidator={handleSendImageToValidator} />
-            )}
+              {activeMode === 'pdf-to-jpg' && (
+                <PdfToJpgConverter onSendImageToValidator={handleSendImageToValidator} />
+              )}
 
-            {activeMode === 'merge-pdf' && (
-              <MergePdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
-            )}
+              {activeMode === 'merge-pdf' && (
+                <MergePdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
+              )}
 
-            {activeMode === 'unlock-pdf' && (
-              <UnlockPdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
-            )}
+              {activeMode === 'unlock-pdf' && (
+                <UnlockPdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
+              )}
+            </Suspense>
 
             {/* Top Leaderboard Ad Slot placed cleanly right below the primary workspace so the interactive tool stays strictly above the fold */}
             <div className="mt-6">
@@ -389,21 +416,37 @@ export default function App() {
 
         {/* /exams Master Presets Directory */}
         {route.pageType === 'directory' && (
-          <PresetsDirectory
-            onSelectPreset={(presetId, outputFormat, routeSlug) => {
-              if (outputFormat === 'PDF') {
-                navigate('/pdf-compressor-under-100kb');
-              } else {
-                navigate(routeSlug ?? '/', presetId);
-              }
-            }}
-            onNavigate={(p) => navigate(p)}
-          />
+          <Suspense
+            fallback={
+              <div className="min-h-[340px] rounded-2xl border border-[#E2E6EE] bg-white/80 flex items-center justify-center text-sm text-[#6B7280]">
+                Loading presets directory…
+              </div>
+            }
+          >
+            <PresetsDirectory
+              onSelectPreset={(presetId, outputFormat, routeSlug) => {
+                if (outputFormat === 'PDF') {
+                  navigate('/pdf-compressor-under-100kb');
+                } else {
+                  navigate(routeSlug ?? '/', presetId);
+                }
+              }}
+              onNavigate={(p) => navigate(p)}
+            />
+          </Suspense>
         )}
 
         {/* /about, /privacy-policy, /terms, /contact */}
         {route.pageType === 'info' && (
-          <PolicyPages path={route.path} onNavigate={(p) => navigate(p)} />
+          <Suspense
+            fallback={
+              <div className="min-h-[260px] rounded-2xl border border-[#E2E6EE] bg-white/80 flex items-center justify-center text-sm text-[#6B7280]">
+                Loading page…
+              </div>
+            }
+          >
+            <PolicyPages path={route.path} onNavigate={(p) => navigate(p)} />
+          </Suspense>
         )}
       </main>
 
