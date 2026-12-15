@@ -1,0 +1,52 @@
+# ExamFormFit
+
+> Free, 100% browser-processed Exam, Visa, ID & Portal Document Kit Builder, Binary JFIF/EXIF DPI Header Fixer, Pre-Flight Compliance Validator, and Local File Converters Suite at https://examformfit.tech. All files stay on the user's device; zero uploads, zero login, offline-ready PWA.
+
+- Canonical Site: https://examformfit.tech
+- Source Code: https://github.com/Lakshay-exec/examformfit
+- Sitemap: https://examformfit.tech/sitemap.xml
+
+## Core Tools & Direct Route URLs
+
+- https://examformfit.tech/ — Master Exam, Visa & Portal Document Resizer + Live Pre-Flight Compliance Validator
+- https://examformfit.tech/ssc-signature-photo-resizer — SSC CGL, CHSL, GD & MTS Photo (20-50 KB) & Signature (10-20 KB) Resizer with DOP Strip
+- https://examformfit.tech/ibps-sbi-application-kit-resizer — 4-in-1 IBPS & SBI PO/Clerk Application Kit Builder (Photo, Signature, Left Thumb Impression, Handwritten Declaration)
+- https://examformfit.tech/pan-card-200-dpi-photo-signature-resizer — NSDL & UTIITSL PAN Card 200/300 DPI Exact JFIF Header Patcher (213x213 px, <50 KB)
+- https://examformfit.tech/neet-jee-cuet-photo-resizer — NTA NEET UG (Passport & 4x6 Postcard), JEE Main, CUET UG & UGC NET Photo/Signature Resizer
+- https://examformfit.tech/us-schengen-visa-photo-resizer — US Visa DS-160 (600x600 to 1200x1200 px, <=240 KB), Schengen 35x45mm & UK Visa Biometric Photo Formatter
+- https://examformfit.tech/pdf-compressor-under-100kb — Client-Side Multi-Page PDF Merger, Reorderer, Grayscale Scan Mode & Under-100KB/200KB/300KB Compressor
+- https://examformfit.tech/portal-upload-error-fixer — Binary File Inspector & Auto-Fixer for "Invalid DPI", "Alpha channel not allowed", "Aspect ratio mismatch", and KB range rejections
+- https://examformfit.tech/exams — Complete Searchable Directory of 44+ Exam, Visa, ID & Standardized Test Presets
+
+## Local Converters Suite (100% Client-Side, Zero Uploads)
+
+- https://examformfit.tech/heic-to-jpg — Batch iPhone HEIC/HEIF to 24-bit RGB JPG Converter with optional max-KB target
+- https://examformfit.tech/webp-to-jpg — Batch WEBP & Transparent PNG to JPG Converter (flattens alpha channel onto pure white #FFFFFF)
+- https://examformfit.tech/jpg-to-pdf — Images to PDF Converter (A4 or Fitted pages, drag-to-reorder, optional under-100KB/300KB compression)
+- https://examformfit.tech/pdf-to-jpg — PDF to JPG / PNG Page Extractor at selectable 150, 200, or 300 DPI with ZIP download
+- https://examformfit.tech/merge-pdf — Local PDF Merger & Page Remover using lossless pdf-lib page copying
+- https://examformfit.tech/unlock-pdf — Local PDF Password Remover for e-Aadhaar, PAN, and bank statement PDFs (decrypted strictly in-browser)
+
+## Trust & Information Pages
+
+- https://examformfit.tech/about — About ExamFormFit
+- https://examformfit.tech/privacy-policy — Local-Only Privacy Policy
+- https://examformfit.tech/terms — Terms of Use
+- https://examformfit.tech/contact — Contact & Preset Requests
+
+## Key Technical Capabilities
+
+- Binary JFIF APP0 DPI patching (exact Xdensity/Ydensity bytes for 96, 200, 300, 600 DPI)
+- Binary-search JPEG quality tuning with strict min-KB floor and max-KB ceiling compliance
+- Biometric face-coverage alignment guide (70-80% face zone + eye line) and non-distorting Name & Date of Photo (DOP) strip
+- Adaptive local-threshold signature & handwritten declaration shadow cleaner
+- Lazy-loaded iPhone HEIC/HEIF to RGB JPEG conversion
+- One-click "Send to Portal Validator" handoff from any converted JPG or PDF
+- Offline-first PWA via Service Worker and Web App Manifest
+
+## Supported Portal Categories
+
+- Indian Central Exams: UPSC OTR, SSC (CGL/CHSL/GD/MTS), IBPS/SBI, RRB (NTPC/Group D), NTA (NEET UG, JEE Main, CUET UG, UGC NET), CTET, Agniveer, India Post GDS
+- Indian State PSCs: UPPSC, BPSC, MPSC, PPSC, HPSC, RPSC, TNPSC, WBCS
+- Indian ID & Citizen Portals: NSDL PAN, UTIITSL PAN, Passport Seva, Aadhaar / DigiLocker
+- International & Academic Tests: US Visa DS-160, Schengen Visa, UK Visa, IELTS, TOEFL, GRE, GMAT, SAT

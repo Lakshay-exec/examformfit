@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "ExamFormFit — Exam, Visa & Portal Document Kit Builder",
+  "short_name": "ExamFormFit",
+  "description": "100% browser-processed exam photo resizer, 4-in-1 application kit builder, JFIF 200/300 DPI binary fixer, and under-100KB PDF compressor.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#1B48E8",
+  "categories": ["utilities", "productivity", "education"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
