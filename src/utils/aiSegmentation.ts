@@ -45,23 +45,13 @@ export async function createAiPersonMaskCanvas(
     onProgress({ label, percent: pct });
   };
 
-  let cutoutBlob: Blob;
-  try {
-    cutoutBlob = await removeBackground(inputBlob, {
-      model: 'isnet_fp16',
-      device: 'gpu',
-      output: { format: 'image/png' },
-      progress: handleProgress,
-    });
-  } catch {
-    // Fallback to CPU WASM if WebGPU is unavailable
-    cutoutBlob = await removeBackground(inputBlob, {
-      model: 'isnet_fp16',
-      device: 'cpu',
-      output: { format: 'image/png' },
-      progress: handleProgress,
-    });
-  }
+  // Use multi-threaded SIMD WASM ('cpu') to avoid onnxruntime-web/webgpu jsep metadata mismatch in Vite bundles
+  const cutoutBlob = await removeBackground(inputBlob, {
+    model: 'isnet_fp16',
+    device: 'cpu',
+    output: { format: 'image/png' },
+    progress: handleProgress,
+  });
 
   onProgress?.({ label: 'Finalizing cutout…', percent: 100 });
 
