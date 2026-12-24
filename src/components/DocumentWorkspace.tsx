@@ -33,6 +33,7 @@ import {
 } from '../utils/sampleGenerator';
 import { CompliancePanel } from './CompliancePanel';
 import { AdSlot } from './AdSlot';
+import { ManualBgEditor } from './ManualBgEditor';
 
 interface SlotDraft {
   sourceFileName: string;
@@ -47,6 +48,10 @@ interface SlotDraft {
   enableShadowCleaner: boolean;
   shadowStrength: number;
   inkBoost: number;
+  enableBgReplace: boolean;
+  bgColor: string;
+  bgTolerance: number;
+  bgMaskCanvas: HTMLCanvasElement | null;
   result: ProcessedImageResult | null;
 }
 
@@ -69,6 +74,10 @@ function createEmptyDraft(preset: PresetSpec): SlotDraft {
     enableShadowCleaner: isSignatureLike,
     shadowStrength: 62,
     inkBoost: 45,
+    enableBgReplace: false,
+    bgColor: '#FFFFFF',
+    bgTolerance: 38,
+    bgMaskCanvas: null,
     result: null,
   };
 }
@@ -228,6 +237,10 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             enableShadowCleaner: currentDraft.enableShadowCleaner,
             shadowStrength: currentDraft.shadowStrength,
             inkBoost: currentDraft.inkBoost,
+            enableBgReplace: currentDraft.enableBgReplace,
+            bgColor: currentDraft.bgColor,
+            bgTolerance: currentDraft.bgTolerance,
+            bgMaskCanvas: currentDraft.bgMaskCanvas,
           },
           currentDraft.sourceFileName || activePreset.id
         );
@@ -275,6 +288,10 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
     currentDraft.enableShadowCleaner,
     currentDraft.shadowStrength,
     currentDraft.inkBoost,
+    currentDraft.enableBgReplace,
+    currentDraft.bgColor,
+    currentDraft.bgTolerance,
+    currentDraft.bgMaskCanvas,
     widthPx,
     heightPx,
     minKb,
@@ -297,6 +314,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
         panX: 0,
         panY: 0,
         rotationDeg: 0,
+        bgMaskCanvas: null,
       }));
     } catch (err) {
       setIsProcessing(false);
@@ -409,6 +427,374 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
         : activePreset.docType === 'Handwritten Declaration'
           ? 'Load Sample Declaration'
           : 'Load Sample Passport Photo';
+
+  const renderAdjustmentControls = (idPrefix: string) => {
+    if (!currentDraft.sourceImg) return null;
+    return (
+      <div className="space-y-4">
+        {/* Crop, Zoom, Pan & Rotation */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-semibold text-[#0B0B0F]">
+              Crop &amp; Alignment Controls
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  updateCurrentDraft((prev) => ({
+                    ...prev,
+                    rotationDeg: (prev.rotationDeg + 90) % 360,
+                  }))
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-1 text-[12px] font-medium text-[#0B0B0F] hover:bg-[#FFFFFF] cursor-pointer"
+              >
+                <RotateCw className="h-3 w-3" aria-hidden="true" />
+                Rotate 90°
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  updateCurrentDraft((prev) => ({
+                    ...prev,
+                    zoom: 1,
+                    panX: 0,
+                    panY: 0,
+                    rotationDeg: 0,
+                  }))
+                }
+                className="text-[12px] font-medium text-[#474B57] hover:text-[#0B0B0F] cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label htmlFor={`${idPrefix}-zoom-slider`} className="flex justify-between text-[12px] text-[#474B57]">
+                <span>Zoom</span>
+                <span className="tabular-nums font-medium text-[#0B0B0F]">
+                  {Math.round(currentDraft.zoom * 100)}%
+                </span>
+              </label>
+              <input
+                id={`${idPrefix}-zoom-slider`}
+                type="range"
+                min={1}
+                max={2.4}
+                step={0.05}
+                value={currentDraft.zoom}
+                onChange={(e) =>
+                  updateCurrentDraft((prev) => ({ ...prev, zoom: Number(e.target.value) }))
+                }
+                className="mt-1 h-7 w-full accent-[#1B48E8] cursor-pointer"
+              />
+            </div>
+            <div>
+              <label htmlFor={`${idPrefix}-pan-x-slider`} className="flex justify-between text-[12px] text-[#474B57]">
+                <span>Horizontal Pan</span>
+                <span className="tabular-nums font-medium text-[#0B0B0F]">
+                  {currentDraft.panX}%
+                </span>
+              </label>
+              <input
+                id={`${idPrefix}-pan-x-slider`}
+                type="range"
+                min={-60}
+                max={60}
+                step={2}
+                value={currentDraft.panX}
+                onChange={(e) =>
+                  updateCurrentDraft((prev) => ({ ...prev, panX: Number(e.target.value) }))
+                }
+                className="mt-1 h-7 w-full accent-[#1B48E8] cursor-pointer"
+              />
+            </div>
+            <div>
+              <label htmlFor={`${idPrefix}-pan-y-slider`} className="flex justify-between text-[12px] text-[#474B57]">
+                <span>Vertical Pan</span>
+                <span className="tabular-nums font-medium text-[#0B0B0F]">
+                  {currentDraft.panY}%
+                </span>
+              </label>
+              <input
+                id={`${idPrefix}-pan-y-slider`}
+                type="range"
+                min={-60}
+                max={60}
+                step={2}
+                value={currentDraft.panY}
+                onChange={(e) =>
+                  updateCurrentDraft((prev) => ({ ...prev, panY: Number(e.target.value) }))
+                }
+                className="mt-1 h-7 w-full accent-[#1B48E8] cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Photo Mode: White / Solid Background Changer */}
+        {isPhoto && (
+          <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[13px] font-semibold text-[#0B0B0F]">
+                  White Background Changer
+                </span>
+                <p className="text-[11.5px] text-[#474B57]">
+                  Replaces uneven wall or colored backdrops with pure white (#FFFFFF) for passport &amp; exam portals.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[36px]">
+                <input
+                  type="checkbox"
+                  checked={currentDraft.enableBgReplace}
+                  onChange={(e) =>
+                    updateCurrentDraft((prev) => ({
+                      ...prev,
+                      enableBgReplace: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-[#D5DBE7] text-[#1B48E8] focus:ring-[#1B48E8]"
+                />
+                White BG
+              </label>
+            </div>
+
+            {currentDraft.enableBgReplace && (
+              <div className="space-y-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <span className="block text-[11.5px] font-medium text-[#474B57] mb-1.5">
+                      Background Color
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { hex: '#FFFFFF', label: 'Pure White' },
+                        { hex: '#F8FAFC', label: 'Off-White' },
+                        { hex: '#E8F1FF', label: 'Light Blue' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.hex}
+                          type="button"
+                          onClick={() =>
+                            updateCurrentDraft((prev) => ({ ...prev, bgColor: opt.hex }))
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium cursor-pointer ${
+                            currentDraft.bgColor === opt.hex
+                              ? 'border-[#1B48E8] bg-[#EEF2FF] text-[#1B48E8]'
+                              : 'border-[#E2E6EE] bg-[#FFFFFF] text-[#474B57]'
+                          }`}
+                        >
+                          <span
+                            className="h-3 w-3 rounded-full border border-[#CBD5E1]"
+                            style={{ backgroundColor: opt.hex }}
+                          />
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-bg-tolerance-slider`}
+                      className="flex justify-between text-[12px] text-[#474B57]"
+                    >
+                      <span>Auto-Detect Sensitivity</span>
+                      <span className="tabular-nums font-medium text-[#0B0B0F]">
+                        {currentDraft.bgTolerance}
+                      </span>
+                    </label>
+                    <input
+                      id={`${idPrefix}-bg-tolerance-slider`}
+                      type="range"
+                      min={15}
+                      max={80}
+                      step={2}
+                      value={currentDraft.bgTolerance}
+                      onChange={(e) =>
+                        updateCurrentDraft((prev) => ({
+                          ...prev,
+                          bgTolerance: Number(e.target.value),
+                        }))
+                      }
+                      className="mt-1 h-7 w-full accent-[#1B48E8] cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {currentDraft.sourceImg && (
+                  <ManualBgEditor
+                    sourceImg={currentDraft.sourceImg}
+                    bgColor={currentDraft.bgColor}
+                    tolerance={currentDraft.bgTolerance}
+                    maskCanvas={currentDraft.bgMaskCanvas}
+                    onMaskChange={(nextMask) =>
+                      updateCurrentDraft((prev) => ({ ...prev, bgMaskCanvas: nextMask }))
+                    }
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Photo Mode: Optional Name & Date of Photo (DOP) Strip */}
+        {isPhoto && (
+          <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[13px] font-semibold text-[#0B0B0F]">
+                  Name &amp; Date of Photo (DOP) White Strip
+                </span>
+                <p className="text-[11.5px] text-[#474B57]">
+                  Required for UPSC, TNPSC, and NTA NEET/JEE forms—rendered cleanly at the bottom without stretching facial pixels.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[36px]">
+                <input
+                  type="checkbox"
+                  checked={currentDraft.enableDopStrip}
+                  onChange={(e) =>
+                    updateCurrentDraft((prev) => ({
+                      ...prev,
+                      enableDopStrip: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded accent-[#1B48E8] cursor-pointer"
+                />
+                Enable DOP
+              </label>
+            </div>
+
+            {currentDraft.enableDopStrip && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label htmlFor={`${idPrefix}-dop-name-input`} className="block text-[11.5px] font-medium text-[#474B57]">
+                    Candidate Full Name
+                  </label>
+                  <input
+                    id={`${idPrefix}-dop-name-input`}
+                    type="text"
+                    value={currentDraft.dopName}
+                    onChange={(e) =>
+                      updateCurrentDraft((prev) => ({ ...prev, dopName: e.target.value }))
+                    }
+                    placeholder="e.g. AARAV SHARMA"
+                    className="mt-1 w-full rounded-md border border-[#E2E6EE] bg-[#FFFFFF] px-2.5 py-1.5 text-[13px] text-[#0B0B0F]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`${idPrefix}-dop-date-input`} className="block text-[11.5px] font-medium text-[#474B57]">
+                    Date of Photo (DD-MM-YYYY)
+                  </label>
+                  <input
+                    id={`${idPrefix}-dop-date-input`}
+                    type="text"
+                    value={currentDraft.dopDate}
+                    onChange={(e) =>
+                      updateCurrentDraft((prev) => ({ ...prev, dopDate: e.target.value }))
+                    }
+                    placeholder="15-12-2026"
+                    className="mt-1 w-full rounded-md border border-[#E2E6EE] bg-[#FFFFFF] px-2.5 py-1.5 text-[13px] tabular-nums text-[#0B0B0F]"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Signature / Declaration Mode: Adaptive Local-Threshold Shadow Cleaner */}
+        {isSignatureLike && (
+          <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0B0B0F]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#1B48E8]" aria-hidden="true" />
+                  Adaptive Shadow &amp; Notebook Line Cleaner
+                </span>
+                <p className="text-[11.5px] text-[#474B57]">
+                  Removes grey/yellow phone-camera shadows and faint ruled lines while keeping blue/black ink razor sharp.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[36px]">
+                <input
+                  type="checkbox"
+                  checked={currentDraft.enableShadowCleaner}
+                  onChange={(e) =>
+                    updateCurrentDraft((prev) => ({
+                      ...prev,
+                      enableShadowCleaner: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded accent-[#1B48E8] cursor-pointer"
+                />
+                Clean Paper
+              </label>
+            </div>
+
+            {currentDraft.enableShadowCleaner && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor={`${idPrefix}-shadow-strength-slider`}
+                    className="flex justify-between text-[12px] text-[#474B57]"
+                  >
+                    <span>Background Whiten Strength</span>
+                    <span className="tabular-nums font-medium text-[#0B0B0F]">
+                      {currentDraft.shadowStrength}%
+                    </span>
+                  </label>
+                  <input
+                    id={`${idPrefix}-shadow-strength-slider`}
+                    type="range"
+                    min={20}
+                    max={95}
+                    step={5}
+                    value={currentDraft.shadowStrength}
+                    onChange={(e) =>
+                      updateCurrentDraft((prev) => ({
+                        ...prev,
+                        shadowStrength: Number(e.target.value),
+                      }))
+                    }
+                    className="mt-1 h-7 w-full accent-[#1B48E8] cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor={`${idPrefix}-ink-boost-slider`}
+                    className="flex justify-between text-[12px] text-[#474B57]"
+                  >
+                    <span>Ink Sharpness Boost</span>
+                    <span className="tabular-nums font-medium text-[#0B0B0F]">
+                      {currentDraft.inkBoost}%
+                    </span>
+                  </label>
+                  <input
+                    id={`${idPrefix}-ink-boost-slider`}
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={currentDraft.inkBoost}
+                    onChange={(e) =>
+                      updateCurrentDraft((prev) => ({
+                        ...prev,
+                        inkBoost: Number(e.target.value),
+                      }))
+                    }
+                    className="mt-1 h-7 w-full accent-[#1B48E8] cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -869,270 +1255,11 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             </div>
           )}
 
-          {/* Contextual Adjustment Controls (Framing, DOP Strip, Shadow Cleaner) */}
-          {currentDraft.sourceImg && (
-            <div className="space-y-4 pt-2 border-t border-[#E2E6EE]">
-              {/* Crop, Zoom, Pan & Rotation */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-semibold text-[#0B0B0F]">
-                    Crop &amp; Alignment Controls
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateCurrentDraft((prev) => ({
-                          ...prev,
-                          rotationDeg: (prev.rotationDeg + 90) % 360,
-                        }))
-                      }
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-1 text-[12px] font-medium text-[#0B0B0F] hover:bg-[#FFFFFF] cursor-pointer"
-                    >
-                      <RotateCw className="h-3 w-3" aria-hidden="true" />
-                      Rotate 90°
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateCurrentDraft((prev) => ({
-                          ...prev,
-                          zoom: 1,
-                          panX: 0,
-                          panY: 0,
-                          rotationDeg: 0,
-                        }))
-                      }
-                      className="text-[12px] font-medium text-[#474B57] hover:text-[#0B0B0F] cursor-pointer"
-                    >
-                      Reset
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label htmlFor="zoom-slider" className="flex justify-between text-[12px] text-[#474B57]">
-                      <span>Zoom</span>
-                      <span className="tabular-nums font-medium text-[#0B0B0F]">
-                        {Math.round(currentDraft.zoom * 100)}%
-                      </span>
-                    </label>
-                    <input
-                      id="zoom-slider"
-                      type="range"
-                      min={1}
-                      max={2.4}
-                      step={0.05}
-                      value={currentDraft.zoom}
-                      onChange={(e) =>
-                        updateCurrentDraft((prev) => ({ ...prev, zoom: Number(e.target.value) }))
-                      }
-                      className="mt-1 w-full accent-[#1B48E8] cursor-pointer"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="pan-x-slider" className="flex justify-between text-[12px] text-[#474B57]">
-                      <span>Horizontal Pan</span>
-                      <span className="tabular-nums font-medium text-[#0B0B0F]">
-                        {currentDraft.panX}%
-                      </span>
-                    </label>
-                    <input
-                      id="pan-x-slider"
-                      type="range"
-                      min={-60}
-                      max={60}
-                      step={2}
-                      value={currentDraft.panX}
-                      onChange={(e) =>
-                        updateCurrentDraft((prev) => ({ ...prev, panX: Number(e.target.value) }))
-                      }
-                      className="mt-1 w-full accent-[#1B48E8] cursor-pointer"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="pan-y-slider" className="flex justify-between text-[12px] text-[#474B57]">
-                      <span>Vertical Pan</span>
-                      <span className="tabular-nums font-medium text-[#0B0B0F]">
-                        {currentDraft.panY}%
-                      </span>
-                    </label>
-                    <input
-                      id="pan-y-slider"
-                      type="range"
-                      min={-60}
-                      max={60}
-                      step={2}
-                      value={currentDraft.panY}
-                      onChange={(e) =>
-                        updateCurrentDraft((prev) => ({ ...prev, panY: Number(e.target.value) }))
-                      }
-                      className="mt-1 w-full accent-[#1B48E8] cursor-pointer"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Photo Mode: Optional Name & Date of Photo (DOP) Strip */}
-              {isPhoto && (
-                <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[13px] font-semibold text-[#0B0B0F]">
-                        Name &amp; Date of Photo (DOP) White Strip
-                      </span>
-                      <p className="text-[11.5px] text-[#474B57]">
-                        Required for UPSC, TNPSC, and NTA NEET/JEE forms—rendered cleanly at the bottom without stretching facial pixels.
-                      </p>
-                    </div>
-                    <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0">
-                      <input
-                        type="checkbox"
-                        checked={currentDraft.enableDopStrip}
-                        onChange={(e) =>
-                          updateCurrentDraft((prev) => ({
-                            ...prev,
-                            enableDopStrip: e.target.checked,
-                          }))
-                        }
-                        className="h-4 w-4 rounded accent-[#1B48E8] cursor-pointer"
-                      />
-                      Enable DOP
-                    </label>
-                  </div>
-
-                  {currentDraft.enableDopStrip && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label htmlFor="dop-name-input" className="block text-[11.5px] font-medium text-[#474B57]">
-                          Candidate Full Name
-                        </label>
-                        <input
-                          id="dop-name-input"
-                          type="text"
-                          value={currentDraft.dopName}
-                          onChange={(e) =>
-                            updateCurrentDraft((prev) => ({ ...prev, dopName: e.target.value }))
-                          }
-                          placeholder="e.g. AARAV SHARMA"
-                          className="mt-1 w-full rounded-md border border-[#E2E6EE] bg-[#FFFFFF] px-2.5 py-1.5 text-[13px] text-[#0B0B0F]"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="dop-date-input" className="block text-[11.5px] font-medium text-[#474B57]">
-                          Date of Photo (DD-MM-YYYY)
-                        </label>
-                        <input
-                          id="dop-date-input"
-                          type="text"
-                          value={currentDraft.dopDate}
-                          onChange={(e) =>
-                            updateCurrentDraft((prev) => ({ ...prev, dopDate: e.target.value }))
-                          }
-                          placeholder="15-12-2026"
-                          className="mt-1 w-full rounded-md border border-[#E2E6EE] bg-[#FFFFFF] px-2.5 py-1.5 text-[13px] tabular-nums text-[#0B0B0F]"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Signature / Declaration Mode: Adaptive Local-Threshold Shadow Cleaner */}
-              {isSignatureLike && (
-                <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0B0B0F]">
-                        <Sparkles className="h-3.5 w-3.5 text-[#1B48E8]" aria-hidden="true" />
-                        Adaptive Shadow &amp; Notebook Line Cleaner
-                      </span>
-                      <p className="text-[11.5px] text-[#474B57]">
-                        Removes grey/yellow phone-camera shadows and faint ruled lines while keeping blue/black ink razor sharp.
-                      </p>
-                    </div>
-                    <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0">
-                      <input
-                        type="checkbox"
-                        checked={currentDraft.enableShadowCleaner}
-                        onChange={(e) =>
-                          updateCurrentDraft((prev) => ({
-                            ...prev,
-                            enableShadowCleaner: e.target.checked,
-                          }))
-                        }
-                        className="h-4 w-4 rounded accent-[#1B48E8] cursor-pointer"
-                      />
-                      Clean Paper
-                    </label>
-                  </div>
-
-                  {currentDraft.enableShadowCleaner && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor="shadow-strength-slider"
-                          className="flex justify-between text-[12px] text-[#474B57]"
-                        >
-                          <span>Background Whiten Strength</span>
-                          <span className="tabular-nums font-medium text-[#0B0B0F]">
-                            {currentDraft.shadowStrength}%
-                          </span>
-                        </label>
-                        <input
-                          id="shadow-strength-slider"
-                          type="range"
-                          min={20}
-                          max={95}
-                          step={5}
-                          value={currentDraft.shadowStrength}
-                          onChange={(e) =>
-                            updateCurrentDraft((prev) => ({
-                              ...prev,
-                              shadowStrength: Number(e.target.value),
-                            }))
-                          }
-                          className="mt-1 w-full accent-[#1B48E8] cursor-pointer"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="ink-boost-slider"
-                          className="flex justify-between text-[12px] text-[#474B57]"
-                        >
-                          <span>Ink Sharpness Boost</span>
-                          <span className="tabular-nums font-medium text-[#0B0B0F]">
-                            {currentDraft.inkBoost}%
-                          </span>
-                        </label>
-                        <input
-                          id="ink-boost-slider"
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={5}
-                          value={currentDraft.inkBoost}
-                          onChange={(e) =>
-                            updateCurrentDraft((prev) => ({
-                              ...prev,
-                              inkBoost: Number(e.target.value),
-                            }))
-                          }
-                          className="mt-1 w-full accent-[#1B48E8] cursor-pointer"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
-      {/* RIGHT COLUMN: Pre-Flight Compliance Validator + Live Preview + Sidebar AdSlot */}
-      <div className="lg:col-span-5 space-y-4">
+      {/* RIGHT COLUMN: Pre-Flight Compliance Validator + Live Preview (with mobile controls directly below image preview) + Sidebar AdSlot */}
+      <div className="lg:col-span-5 lg:row-span-2 space-y-4">
         <CompliancePanel
           result={currentDraft.result}
           isProcessing={isProcessing}
@@ -1150,9 +1277,17 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
           presetName={activePreset.name}
           shareUrl={shareUrl}
           onDismissPostDownload={() => setLastDownloadedFile(null)}
+          mobileControls={renderAdjustmentControls('mobile')}
         />
         <AdSlot variant="sidebar-300x250" />
       </div>
+
+      {/* LEFT BOTTOM (Desktop only — mobile renders controls directly below the image preview inside CompliancePanel) */}
+      {currentDraft.sourceImg && (
+        <div className="hidden lg:block lg:col-span-7 rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-4">
+          {renderAdjustmentControls('desktop')}
+        </div>
+      )}
     </div>
   );
 };

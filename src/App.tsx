@@ -34,6 +34,21 @@ const MergePdfConverter = lazy(() =>
 const UnlockPdfConverter = lazy(() =>
   import('./components/converters/UnlockPdfConverter').then((m) => ({ default: m.UnlockPdfConverter }))
 );
+const VideoCompressorConverter = lazy(() =>
+  import('./components/converters/VideoCompressorConverter').then((m) => ({
+    default: m.VideoCompressorConverter,
+  }))
+);
+const VideoToJpgConverter = lazy(() =>
+  import('./components/converters/VideoToJpgConverter').then((m) => ({
+    default: m.VideoToJpgConverter,
+  }))
+);
+const VideoToAudioConverter = lazy(() =>
+  import('./components/converters/VideoToAudioConverter').then((m) => ({
+    default: m.VideoToAudioConverter,
+  }))
+);
 const PresetsDirectory = lazy(() =>
   import('./components/PresetsDirectory').then((m) => ({ default: m.PresetsDirectory }))
 );
@@ -106,14 +121,39 @@ export default function App() {
     }
     canonical.href = canonicalHref;
 
-    // Inject SoftwareApplication + FAQPage JSON-LD structured data
+    // Inject WebSite + Organization + SoftwareApplication + FAQPage JSON-LD structured data
     const schemaGraph: Record<string, unknown>[] = [
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: 'ExamFormFit',
+        alternateName: ['Exam Form Fit', 'exam form fit'],
+        url: `${SITE_URL}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/pwa-512x512.png`,
+          width: 512,
+          height: 512,
+        },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        name: 'ExamFormFit',
+        alternateName: ['Exam Form Fit', 'exam form fit'],
+        url: `${SITE_URL}/`,
+        publisher: { '@id': `${SITE_URL}/#organization` },
+        description:
+          'ExamFormFit (Exam Form Fit): Free, unlimited, no-login, 100% browser-processed Exam, Visa & Portal Document Kit Builder, Binary DPI Fixer, PDF Compressor, and Local Video Converters.',
+        inLanguage: 'en',
+      },
       {
         '@type': 'SoftwareApplication',
         name: 'ExamFormFit',
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'All',
         url: canonicalHref,
+        isPartOf: { '@id': `${SITE_URL}/#website` },
         description: route.metaDescription,
         offers: {
           '@type': 'Offer',
@@ -403,6 +443,14 @@ export default function App() {
               {activeMode === 'unlock-pdf' && (
                 <UnlockPdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
               )}
+
+              {activeMode === 'video-compressor' && <VideoCompressorConverter />}
+
+              {activeMode === 'video-to-jpg' && (
+                <VideoToJpgConverter onSendImageToValidator={handleSendImageToValidator} />
+              )}
+
+              {activeMode === 'video-to-audio' && <VideoToAudioConverter />}
             </Suspense>
 
             {/* Top Leaderboard Ad Slot placed cleanly right below the primary workspace so the interactive tool stays strictly above the fold */}

@@ -1,6 +1,6 @@
 # ExamFormFit
 
-> Free, 100% browser-processed Exam, Visa, ID & Portal Document Kit Builder, Binary JFIF/EXIF DPI Header Fixer, Pre-Flight Compliance Validator, and Local File Converters Suite at https://examformfit.tech. All files stay on the user's device; zero uploads, zero login, offline-ready PWA.
+> Free, unlimited, no-login, 100% browser-processed Exam, Visa, ID & Portal Document Kit Builder (Exam Form Fit), Binary JFIF/EXIF DPI Header Fixer, Pre-Flight Compliance Validator, and Local File & Video Converters Suite at https://examformfit.tech. All files stay on the user's device; zero uploads, zero login, offline-ready PWA.
 
 - Canonical Site: https://examformfit.tech
 - Source Code: https://github.com/Lakshay-exec/examformfit
@@ -26,6 +26,9 @@
 - https://examformfit.tech/pdf-to-jpg — PDF to JPG / PNG Page Extractor at selectable 150, 200, or 300 DPI with ZIP download
 - https://examformfit.tech/merge-pdf — Local PDF Merger & Page Remover using lossless pdf-lib page copying
 - https://examformfit.tech/unlock-pdf — Local PDF Password Remover for e-Aadhaar, PAN, and bank statement PDFs (decrypted strictly in-browser)
+- https://examformfit.tech/video-compressor — Free, Unlimited, No-Login Video Compressor & MP4/WebM Converter (1080p/720p/480p/360p)
+- https://examformfit.tech/video-to-jpg — Video to JPG / PNG Frame Extractor with embedded DPI & 1-click Validator handoff
+- https://examformfit.tech/video-to-audio — Video to Audio Extractor (MP4/MOV/WEBM to lossless 16-bit WAV)
 
 ## Trust & Information Pages
 

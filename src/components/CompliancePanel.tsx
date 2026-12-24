@@ -21,6 +21,7 @@ interface CompliancePanelProps {
   presetName: string;
   shareUrl: string;
   onDismissPostDownload: () => void;
+  mobileControls?: React.ReactNode;
 }
 
 export const CompliancePanel: React.FC<CompliancePanelProps> = ({
@@ -40,6 +41,7 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
   presetName,
   shareUrl,
   onDismissPostDownload,
+  mobileControls,
 }) => {
   const isPhoto = docType === 'Passport Photo';
   const compliance = result?.compliance;
@@ -215,6 +217,9 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
             )}
           </div>
         </div>
+
+        {/* Mobile-only: Editing Tools placed directly below the image preview */}
+        {mobileControls && <div className="mt-4 lg:hidden">{mobileControls}</div>}
 
         {/* Binary Audit Matrix */}
         {compliance && inspection && (

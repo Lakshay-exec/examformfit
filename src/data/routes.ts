@@ -11,7 +11,10 @@ export type WorkspaceMode =
   | 'jpg-to-pdf'
   | 'pdf-to-jpg'
   | 'merge-pdf'
-  | 'unlock-pdf';
+  | 'unlock-pdf'
+  | 'video-compressor'
+  | 'video-to-jpg'
+  | 'video-to-audio';
 
 export interface ConverterLinkItem {
   path: string;
@@ -64,6 +67,27 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
     shortLabel: 'Unlock PDF',
     shortDesc: 'Remove password from e-Aadhaar & bank statements locally',
   },
+  {
+    path: '/video-compressor',
+    mode: 'video-compressor',
+    label: 'Video Compressor (MP4/WebM)',
+    shortLabel: 'Compress Video',
+    shortDesc: 'Shrink MP4, MOV & WebM under MB limits with no login',
+  },
+  {
+    path: '/video-to-jpg',
+    mode: 'video-to-jpg',
+    label: 'Video to JPG / PNG Frames',
+    shortLabel: 'Video → JPG',
+    shortDesc: 'Extract full-resolution JPG/PNG frames & send to Validator',
+  },
+  {
+    path: '/video-to-audio',
+    mode: 'video-to-audio',
+    label: 'Video to Audio (WAV)',
+    shortLabel: 'Video → Audio',
+    shortDesc: 'Extract lossless 16-bit WAV audio from any video offline',
+  },
 ];
 
 export function isConverterMode(mode: WorkspaceMode): boolean {
@@ -73,7 +97,10 @@ export function isConverterMode(mode: WorkspaceMode): boolean {
     mode === 'jpg-to-pdf' ||
     mode === 'pdf-to-jpg' ||
     mode === 'merge-pdf' ||
-    mode === 'unlock-pdf'
+    mode === 'unlock-pdf' ||
+    mode === 'video-compressor' ||
+    mode === 'video-to-jpg' ||
+    mode === 'video-to-audio'
   );
 }
 
@@ -110,12 +137,12 @@ export interface RouteConfig {
 export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   '/': {
     path: '/',
-    title: 'ExamFormFit — Exam, Visa & Portal Document Resizer & Pre-Flight Validator',
+    title: 'ExamFormFit (Exam Form Fit) — Free, Unlimited, No-Login Exam & Visa Document Resizer',
     metaDescription:
-      'Resize exam photos, clean signature shadows, patch exact 200/300 DPI JFIF headers, build 4-in-1 kits, and compress PDFs under 100KB locally in your browser.',
-    h1: 'Exam, Visa & Portal Document Resizer and Pre-Flight Validator',
+      'ExamFormFit (Exam Form Fit): Free, unlimited, no-login browser photo & signature resizer, 200/300 DPI JFIF fixer, 4-in-1 kit builder, PDF compressor & local video converters.',
+    h1: 'ExamFormFit — Exam, Visa & Portal Document Resizer (Free, Unlimited, No Login)',
     subtitle:
-      'Resize photos, clean signature shadows, patch binary 200/300 DPI headers, and compress PDFs under strict KB caps—100% locally on your device.',
+      'Exam Form Fit lets you resize photos, clean signature shadows, patch 200/300 DPI headers, compress PDFs under 100KB, and convert videos—unlimited, no login, 100% locally on your device.',
     workspaceMode: 'validator',
     defaultPresetId: 'ssc-photo',
     pageType: 'tool',
@@ -533,6 +560,69 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
       {
         question: 'Can this tool crack or bypass a forgotten PDF password?',
         answer: 'No. This tool is strictly for authorized document owners who know the PDF password (such as their own e-Aadhaar, e-PAN, or payslip password) and need an unencrypted copy for a portal upload.',
+      },
+    ],
+  },
+  '/video-compressor': {
+    path: '/video-compressor',
+    title: 'Free Unlimited Video Compressor & MP4/WebM Converter (No Login) — ExamFormFit',
+    metaDescription:
+      'Compress and resize MP4, MOV, and WebM videos locally in your browser with no login, no watermarks, and unlimited files. Shrink interview and KYC videos under MB limits.',
+    h1: 'Local Video Compressor & MP4 / WebM Converter',
+    subtitle:
+      'Free, unlimited, no-login video compression and resolution downscaling (1080p/720p/480p/360p) processed 100% on your device.',
+    workspaceMode: 'video-compressor',
+    pageType: 'tool',
+    specRows: [
+      { document: 'Interview / KYC Video', dimensions: '720p or 480p', fileSize: 'Reduced via bitrate/FPS', dpi: 'N/A', format: 'MP4 / WebM', notes: 'Re-encoded locally via Canvas + MediaRecorder; zero server uploads' },
+    ],
+    troubleshooting: [
+      { error: 'Video file too large for portal or email upload', fix: 'Select 480p or 360p max resolution with 400–800 kbps bitrate and optionally mute audio to shrink file size dramatically.' },
+    ],
+    faqs: [
+      {
+        question: 'Are my videos uploaded to a server for compression?',
+        answer: 'No. ExamFormFit compresses and converts videos 100% locally inside your browser tab using HTML5 Canvas and MediaRecorder—unlimited files, no login, and zero watermarks.',
+      },
+    ],
+  },
+  '/video-to-jpg': {
+    path: '/video-to-jpg',
+    title: 'Video to JPG / PNG Frame Extractor (No Login, Unlimited) — ExamFormFit',
+    metaDescription:
+      'Extract crisp JPG or PNG frames from MP4, MOV, and WebM videos locally in your browser. Download ZIP or send any frame straight to the ExamFormFit Portal Validator.',
+    h1: 'Video to JPG / PNG Frame Extractor',
+    subtitle:
+      'Scrub to any exact frame or auto-extract evenly spaced JPG/PNG snapshots with embedded 96/200/300 DPI headers—free, unlimited, no login.',
+    workspaceMode: 'video-to-jpg',
+    pageType: 'tool',
+    specRows: [
+      { document: 'Extracted Video Frame', dimensions: 'Original video resolution', fileSize: 'High-quality JPG/PNG', dpi: '96 / 200 / 300 DPI', format: 'JPG / PNG', notes: '1-click Send to Portal Validator for exam/visa cropping' },
+    ],
+    faqs: [
+      {
+        question: 'Can I turn a video frame into an exam or visa passport photo?',
+        answer: 'Yes. Capture any frame from your video and click "To Validator" to crop, resize, and patch 200/300 DPI headers for any exam or visa portal.',
+      },
+    ],
+  },
+  '/video-to-audio': {
+    path: '/video-to-audio',
+    title: 'Video to Audio Extractor (MP4/MOV to WAV, No Login) — ExamFormFit',
+    metaDescription:
+      'Extract lossless 16-bit PCM WAV audio from MP4, MOV, and WebM videos locally in your browser with zero uploads, no login, and unlimited files.',
+    h1: 'Video to Audio Extractor (MP4 / MOV / WEBM → WAV)',
+    subtitle:
+      'Decode and extract clean 16-bit PCM WAV audio from any video file offline in your browser—free, unlimited, and no login.',
+    workspaceMode: 'video-to-audio',
+    pageType: 'tool',
+    specRows: [
+      { document: 'Extracted Audio Track', dimensions: 'Original sample rate', fileSize: 'Uncompressed 16-bit PCM', dpi: 'N/A', format: 'WAV', notes: 'Decoded locally via Web Audio API; works offline' },
+    ],
+    faqs: [
+      {
+        question: 'Does extracting audio from video require uploading my file?',
+        answer: 'Never. Your video is decoded strictly in browser memory using the Web Audio API and saved directly as a .wav file on your device.',
       },
     ],
   },
