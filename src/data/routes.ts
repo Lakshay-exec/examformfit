@@ -137,9 +137,9 @@ export interface RouteConfig {
 export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   '/': {
     path: '/',
-    title: 'ExamFormFit (Exam Form Fit) — Free, Unlimited, No-Login Exam & Visa Document Resizer',
+    title: 'ExamFormFit (Exam Form Fit) — Free No-Login Document Resizer',
     metaDescription:
-      'ExamFormFit (Exam Form Fit): Free, unlimited, no-login browser photo & signature resizer, 200/300 DPI JFIF fixer, 4-in-1 kit builder, PDF compressor & local video converters.',
+      'ExamFormFit (Exam Form Fit): Free, unlimited, no-login photo & signature resizer, 200/300 DPI fixer, PDF compressor & video converters. Zero uploads.',
     h1: 'ExamFormFit — Exam, Visa & Portal Document Resizer (Free, Unlimited, No Login)',
     subtitle:
       'Exam Form Fit lets you resize photos, clean signature shadows, patch 200/300 DPI headers, compress PDFs under 100KB, and convert videos—unlimited, no login, 100% locally on your device.',
@@ -210,9 +210,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/ibps-sbi-application-kit-resizer': {
     path: '/ibps-sbi-application-kit-resizer',
-    title: 'IBPS & SBI 4-in-1 Application Kit Resizer (Photo, Sign, Thumb, Declaration)',
+    title: 'IBPS & SBI 4-in-1 Application Kit Resizer — ExamFormFit',
     metaDescription:
-      'Prepare all 4 IBPS & SBI PO/Clerk documents—Photo (200×230), Signature (140×60), Left Thumb (240×240), and Handwritten Declaration (800×400)—at exact 200 DPI.',
+      'Prepare all 4 IBPS & SBI PO/Clerk files—Photo (200×230), Signature (140×60), Left Thumb (240×240), and Declaration (800×400)—at exact 200 DPI.',
     h1: 'IBPS & SBI 4-in-1 Application Kit Builder',
     subtitle:
       'Switch across Photo, Signature, Left Thumb Impression, and Handwritten Declaration tabs—each locked to exact 200 DPI and IBPS KB caps—and download your complete compliant kit.',
@@ -243,9 +243,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/pan-card-200-dpi-photo-signature-resizer': {
     path: '/pan-card-200-dpi-photo-signature-resizer',
-    title: 'NSDL & UTIITSL PAN Card 200 DPI Photo (213×213) & Signature Resizer',
+    title: 'NSDL & UTIITSL PAN Card 200 DPI Resizer — ExamFormFit',
     metaDescription:
-      'Fix NSDL & UTIITSL PAN Card "Invalid DPI" errors. Resize photo to exact 213×213 px, patch exact 200 or 300 DPI JFIF binary header, and keep under 50 KB / 30 KB.',
+      'Fix NSDL & UTIITSL PAN Card Invalid DPI errors. Resize photo to 213×213 px, patch 200 or 300 DPI JFIF header, and keep under 50 KB locally.',
     h1: 'NSDL & UTIITSL PAN Card 200 / 300 DPI Resizer',
     subtitle:
       'Exact 213×213 px dimensions with genuine JFIF APP0 binary DPI patching (200 DPI for NSDL, 300 DPI for UTIITSL) and strict <50 KB / <30 KB compliance.',
@@ -303,9 +303,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/us-schengen-visa-photo-resizer': {
     path: '/us-schengen-visa-photo-resizer',
-    title: 'US Visa DS-160 (600×600), Schengen (35×45mm) & UK Visa Photo Resizer',
+    title: 'US Visa DS-160, Schengen & UK Visa Photo Resizer — ExamFormFit',
     metaDescription:
-      'Create compliant US Visa DS-160 (600×600 to 1200×1200 px, ≤240 KB), Schengen 35×45 mm 300 DPI, and UK Visa biometric photos with eye-line guides in your browser.',
+      'Create compliant US Visa DS-160 (600×600, ≤240 KB), Schengen 35×45 mm 300 DPI, and UK Visa biometric photos with eye-line guides in-browser.',
     h1: 'US Visa DS-160, Schengen & UK Visa Biometric Photo Resizer',
     subtitle:
       'Precision 1:1 square DS-160 (≤240 KB sRGB) and 35×45 mm Schengen/ICAO framing with toggleable head-and-eye biometric guides.',
@@ -329,7 +329,7 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/pdf-compressor-under-100kb': {
     path: '/pdf-compressor-under-100kb',
-    title: 'Client-Side PDF Merger & Compressor Under 100KB / 200KB / 300KB — ExamFormFit',
+    title: 'PDF Merger & Under-100KB / 300KB Compressor — ExamFormFit',
     metaDescription:
       'Merge images or PDFs, reorder/delete pages, enable crisp grayscale scan mode, and compress under 100KB, 200KB, or 300KB locally in your browser.',
     h1: 'PDF Merger & Under-100KB / 300KB Compressor',
@@ -355,9 +355,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/portal-upload-error-fixer': {
     path: '/portal-upload-error-fixer',
-    title: 'Portal Upload Error Debugger & Binary File Auto-Fixer — ExamFormFit',
+    title: 'Portal Upload Error Debugger & Auto-Fixer — ExamFormFit',
     metaDescription:
-      'Inspect real bytes, JFIF/EXIF DPI headers, RGBA alpha channels, and dimensions of rejected exam or PAN uploads—and auto-fix every failing check in one click.',
+      'Inspect bytes, JFIF DPI headers, RGBA alpha channels, and dimensions of rejected exam or PAN uploads—and auto-fix every failing check in one click.',
     h1: 'Portal Upload Error Debugger & Binary Auto-Fixer',
     subtitle:
       'Paste a portal error message or upload a rejected file to inspect raw magic bytes, color channels, and JFIF DPI headers—then auto-fix every failure in one click.',
@@ -378,9 +378,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/heic-to-jpg': {
     path: '/heic-to-jpg',
-    title: 'iPhone HEIC / HEIF to JPG Converter (Batch, Offline, Zero Upload) — ExamFormFit',
+    title: 'HEIC to JPG Batch Converter (No Login, Offline) — ExamFormFit',
     metaDescription:
-      'Convert iPhone HEIC and HEIF photos to clean 24-bit RGB JPG locally in your browser. Batch-capable, preserves clarity, optional max-KB target, and 1-click handoff to exam/visa presets.',
+      'Convert iPhone HEIC and HEIF photos to 24-bit RGB JPG locally in-browser. Unlimited batch conversion, optional KB cap, and 1-click Validator handoff.',
     h1: 'iPhone HEIC / HEIF to JPG Local Converter',
     subtitle:
       'Batch-convert Apple HEIC/HEIF camera photos into portal-accepted 24-bit RGB JPG files with optional KB caps—100% locally in your browser.',
@@ -412,9 +412,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/webp-to-jpg': {
     path: '/webp-to-jpg',
-    title: 'WEBP & PNG to JPG Converter (White Background Alpha Flattener) — ExamFormFit',
+    title: 'WEBP & PNG to JPG Converter (White BG) — ExamFormFit',
     metaDescription:
-      'Convert WEBP and transparent PNG images to solid white (#FFFFFF) 24-bit RGB JPG locally in your browser so exam, PAN, and visa portals never reject alpha channels.',
+      'Convert WEBP and transparent PNG images to solid white (#FFFFFF) 24-bit RGB JPG locally so exam, PAN, and visa portals never reject alpha channels.',
     h1: 'WEBP & Transparent PNG to JPG Converter',
     subtitle:
       'Batch-convert WEBP downloads and transparent PNG screenshots into opaque pure-white (#FFFFFF) 24-bit RGB JPGs—100% locally on your device.',
@@ -446,9 +446,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/jpg-to-pdf': {
     path: '/jpg-to-pdf',
-    title: 'Images (JPG / PNG / WEBP) to PDF Converter — A4 & Under-100KB/300KB — ExamFormFit',
+    title: 'Images to PDF Converter (A4 & Under 100KB) — ExamFormFit',
     metaDescription:
-      'Combine multiple JPG, PNG, and WEBP images into one A4 or fitted PDF locally in your browser. Drag-to-reorder pages with optional under-100KB or 300KB compression.',
+      'Combine JPG, PNG, and WEBP images into one A4 or fitted PDF locally in-browser. Drag-to-reorder pages with optional under-100KB/300KB compression.',
     h1: 'Images (JPG, PNG, WEBP) to PDF Local Converter',
     subtitle:
       'Combine scans, Aadhaar cards, and certificates into a single A4 or image-fitted PDF, drag to reorder pages, and optionally cap file size under 100 KB or 300 KB.',
@@ -476,9 +476,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/pdf-to-jpg': {
     path: '/pdf-to-jpg',
-    title: 'PDF to JPG / PNG Page Extractor (150, 200 & 300 DPI) — ExamFormFit',
+    title: 'PDF to JPG / PNG Extractor (150–300 DPI) — ExamFormFit',
     metaDescription:
-      'Extract PDF pages to crisp JPG or PNG images at selectable 150, 200, or 300 DPI locally in your browser using pdf.js. Download individual pages or all pages as a ZIP.',
+      'Extract PDF pages to crisp JPG or PNG images at 150, 200, or 300 DPI locally in your browser. Download single pages or all pages as a ZIP.',
     h1: 'PDF to JPG / PNG High-DPI Page Extractor',
     subtitle:
       'Render every page of a PDF locally via pdf.js at 150, 200, or 300 DPI—download single pages, grab all pages as a ZIP, or send any page straight to the Portal Validator.',
@@ -506,7 +506,7 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/merge-pdf': {
     path: '/merge-pdf',
-    title: 'Local PDF Merger & Unwanted Page Remover (Lossless pdf-lib) — ExamFormFit',
+    title: 'Local PDF Merger & Page Remover (No Login) — ExamFormFit',
     metaDescription:
       'Combine multiple PDF documents, reorder pages, and delete unwanted pages losslessly inside your browser using pdf-lib. Zero server uploads.',
     h1: 'Local PDF Merger & Page Remover',
@@ -535,9 +535,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/unlock-pdf': {
     path: '/unlock-pdf',
-    title: 'Local PDF Password Remover (e-Aadhaar & Statements, Zero Upload) — ExamFormFit',
+    title: 'Unlock Protected PDF (e-Aadhaar, Zero Upload) — ExamFormFit',
     metaDescription:
-      'Unlock password-protected PDFs like e-Aadhaar, e-PAN, and bank statements locally inside your browser. Neither your PDF nor your password ever leaves your device.',
+      'Unlock password-protected PDFs like e-Aadhaar, e-PAN, and bank statements locally in your browser. Your PDF and password never leave your device.',
     h1: 'Local PDF Password Remover (Zero-Upload Unlock)',
     subtitle:
       'Enter the password for your protected e-Aadhaar, e-PAN, or bank statement PDF and export an unlocked, portal-ready PDF strictly inside your browser.',
@@ -565,9 +565,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/video-compressor': {
     path: '/video-compressor',
-    title: 'Free Unlimited Video Compressor & MP4/WebM Converter (No Login) — ExamFormFit',
+    title: 'Free Video Compressor & MP4/WebM Converter — ExamFormFit',
     metaDescription:
-      'Compress and resize MP4, MOV, and WebM videos locally in your browser with no login, no watermarks, and unlimited files. Shrink interview and KYC videos under MB limits.',
+      'Compress and resize MP4, MOV, and WebM videos locally in-browser with no login, no watermarks, and unlimited files. Shrink videos under MB limits.',
     h1: 'Local Video Compressor & MP4 / WebM Converter',
     subtitle:
       'Free, unlimited, no-login video compression and resolution downscaling (1080p/720p/480p/360p) processed 100% on your device.',
@@ -588,9 +588,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/video-to-jpg': {
     path: '/video-to-jpg',
-    title: 'Video to JPG / PNG Frame Extractor (No Login, Unlimited) — ExamFormFit',
+    title: 'Video to JPG / PNG Frame Extractor (No Login) — ExamFormFit',
     metaDescription:
-      'Extract crisp JPG or PNG frames from MP4, MOV, and WebM videos locally in your browser. Download ZIP or send any frame straight to the ExamFormFit Portal Validator.',
+      'Extract crisp JPG or PNG frames from MP4, MOV, and WebM videos locally in-browser. Download ZIP or send any frame straight to the Portal Validator.',
     h1: 'Video to JPG / PNG Frame Extractor',
     subtitle:
       'Scrub to any exact frame or auto-extract evenly spaced JPG/PNG snapshots with embedded 96/200/300 DPI headers—free, unlimited, no login.',
@@ -628,9 +628,9 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/exams': {
     path: '/exams',
-    title: 'All 44+ Exam, Visa, PAN & Portal Document Presets Directory — ExamFormFit',
+    title: 'All 44+ Exam, Visa & PAN Presets Directory — ExamFormFit',
     metaDescription:
-      'Browse exact pixel dimensions, KB limits, and DPI rules for UPSC, SSC, IBPS, SBI, RRB, NEET, JEE, CUET, State PSCs, PAN Card, Passport Seva, and US/Schengen Visas.',
+      'Browse pixel dimensions, KB limits, and DPI rules for UPSC, SSC, IBPS, SBI, RRB, NEET, JEE, CUET, State PSCs, PAN Card, and US/Schengen Visas.',
     h1: 'Master Exam, Visa & Portal Presets Directory',
     subtitle:
       'Search 44+ verified portal specifications across Indian Central Exams, State PSCs, PAN/ID portals, Global Visas, and Standardized Tests—launch any preset directly.',
@@ -645,7 +645,7 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/about': {
     path: '/about',
-    title: 'About ExamFormFit — Zero-Upload Document Engineering for Applicants',
+    title: 'About ExamFormFit — Zero-Upload Document Tools',
     metaDescription:
       'Learn how ExamFormFit solves government exam, PAN card, and visa portal upload rejections locally in your browser without storing personal documents.',
     h1: 'About ExamFormFit',
@@ -659,7 +659,7 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
     path: '/privacy-policy',
     title: 'Privacy Policy — ExamFormFit (100% Client-Side Processing)',
     metaDescription:
-      'ExamFormFit processes all photos, signatures, thumb impressions, and PDFs strictly inside your browser. Zero files are ever uploaded or stored on any server.',
+      'ExamFormFit processes all photos, signatures, thumb impressions, and PDFs strictly in your browser. Zero files are ever uploaded or stored.',
     h1: 'Privacy Policy',
     subtitle:
       'Your identity documents, passport photos, signatures, and PDFs never leave your device.',
