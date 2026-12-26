@@ -4,47 +4,106 @@ import { loadImageFromBlob, normalizeInputImageFile } from '../../utils/imagePro
 import { AdSlot } from '../AdSlot';
 import { PostDownloadCard } from '../PostDownloadCard';
 
-function applyUnsharpMask(ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) {
-  if (amount <= 0) return;
+/**
+ * Multi-scale detail & edge reconstruction:
+ * 1) Mild bilateral-style edge-preserving smoothing to suppress JPEG blockiness
+ * 2) Dual-radius (3x3 + 5x5) unsharp mask + local contrast boost for crisp visible edges
+ */
+function enhanceUpscaledDetail(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  sharpness: number,
+  denoise: boolean
+) {
   const src = ctx.getImageData(0, 0, w, h);
   const s = src.data;
-  const out = ctx.createImageData(w, h);
-  const d = out.data;
-  const strength = (amount / 100) * 1.1;
+  const work = new Uint8ClampedArray(s);
 
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4;
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
-        d[idx] = s[idx];
-        d[idx + 1] = s[idx + 1];
-        d[idx + 2] = s[idx + 2];
-        d[idx + 3] = s[idx + 3];
-        continue;
+  if (denoise) {
+    // Edge-preserving 3x3 smoothing (only blends pixels within color threshold to kill JPEG blocks)
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = (y * w + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const center = s[idx + c];
+          let sum = center * 2;
+          let weight = 2;
+          const neighbors = [
+            s[((y - 1) * w + x) * 4 + c],
+            s[((y + 1) * w + x) * 4 + c],
+            s[(y * w + (x - 1)) * 4 + c],
+            s[(y * w + (x + 1)) * 4 + c],
+          ];
+          for (const nv of neighbors) {
+            if (Math.abs(nv - center) < 22) {
+              sum += nv;
+              weight += 1;
+            }
+          }
+          work[idx + c] = Math.round(sum / weight);
+        }
       }
-
-      const up = ((y - 1) * w + x) * 4;
-      const dn = ((y + 1) * w + x) * 4;
-      const lt = (y * w + (x - 1)) * 4;
-      const rt = (y * w + (x + 1)) * 4;
-
-      for (let c = 0; c < 3; c++) {
-        const blur = (s[up + c] + s[dn + c] + s[lt + c] + s[rt + c] + s[idx + c] * 2) / 6;
-        const sharp = s[idx + c] + (s[idx + c] - blur) * strength;
-        d[idx + c] = Math.max(0, Math.min(255, Math.round(sharp)));
-      }
-      d[idx + 3] = s[idx + 3];
     }
   }
-  ctx.putImageData(out, 0, 0);
+
+  if (sharpness > 0) {
+    const out = ctx.createImageData(w, h);
+    const d = out.data;
+    const fineStrength = (sharpness / 100) * 1.45;
+    const wideStrength = (sharpness / 100) * 0.65;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) {
+          d[idx] = work[idx];
+          d[idx + 1] = work[idx + 1];
+          d[idx + 2] = work[idx + 2];
+          d[idx + 3] = work[idx + 3];
+          continue;
+        }
+
+        const up = ((y - 1) * w + x) * 4;
+        const dn = ((y + 1) * w + x) * 4;
+        const lt = (y * w + (x - 1)) * 4;
+        const rt = (y * w + (x + 1)) * 4;
+
+        const up2 = ((y - 2) * w + x) * 4;
+        const dn2 = ((y + 2) * w + x) * 4;
+        const lt2 = (y * w + (x - 2)) * 4;
+        const rt2 = (y * w + (x + 2)) * 4;
+
+        for (let c = 0; c < 3; c++) {
+          const cur = work[idx + c];
+          const fineBlur = (work[up + c] + work[dn + c] + work[lt + c] + work[rt + c]) / 4;
+          const wideBlur =
+            (work[up2 + c] + work[dn2 + c] + work[lt2 + c] + work[rt2 + c] + fineBlur * 2) / 6;
+
+          const sharpened =
+            cur + (cur - fineBlur) * fineStrength + (cur - wideBlur) * wideStrength;
+          d[idx + c] = Math.max(0, Math.min(255, Math.round(sharpened)));
+        }
+        d[idx + 3] = work[idx + 3];
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  } else if (denoise) {
+    const out = ctx.createImageData(w, h);
+    out.data.set(work);
+    ctx.putImageData(out, 0, 0);
+  }
 }
 
 export const ImageUpscalerTool: React.FC = () => {
   const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [sourceImg, setSourceImg] = useState<HTMLImageElement | null>(null);
   const [scaleFactor, setScaleFactor] = useState<2 | 3 | 4>(2);
-  const [sharpness, setSharpness] = useState<number>(45);
+  const [sharpness, setSharpness] = useState<number>(65);
+  const [denoise, setDenoise] = useState<boolean>(true);
   const [format, setFormat] = useState<'PNG' | 'JPG'>('PNG');
+  const [viewMode, setViewMode] = useState<'upscaled' | 'original'>('upscaled');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultInfo, setResultInfo] = useState<{
@@ -60,8 +119,9 @@ export const ImageUpscalerTool: React.FC = () => {
   useEffect(() => {
     return () => {
       if (resultUrl) URL.revokeObjectURL(resultUrl);
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     };
-  }, [resultUrl]);
+  }, [resultUrl, sourceUrl]);
 
   const handleFile = async (file: File) => {
     setError(null);
@@ -69,11 +129,15 @@ export const ImageUpscalerTool: React.FC = () => {
       URL.revokeObjectURL(resultUrl);
       setResultUrl(null);
     }
+    if (sourceUrl) {
+      URL.revokeObjectURL(sourceUrl);
+    }
     setResultInfo(null);
     try {
       const normalized = await normalizeInputImageFile(file);
       const img = await loadImageFromBlob(normalized);
       setSourceFile(file);
+      setSourceUrl(URL.createObjectURL(normalized));
       setSourceImg(img);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open image.');
@@ -90,7 +154,6 @@ export const ImageUpscalerTool: React.FC = () => {
     }
 
     try {
-      // Cap output max dimension at 4800px so mobile browsers never run out of canvas RAM
       const maxOut = 4800;
       const targetW = Math.min(maxOut, sourceImg.naturalWidth * scaleFactor);
       const targetH = Math.min(
@@ -98,7 +161,6 @@ export const ImageUpscalerTool: React.FC = () => {
         Math.round((targetW / sourceImg.naturalWidth) * sourceImg.naturalHeight)
       );
 
-      // Multi-step progressive upscaling produces noticeably smoother edges than 1-shot scaling
       let curCanvas = document.createElement('canvas');
       curCanvas.width = sourceImg.naturalWidth;
       curCanvas.height = sourceImg.naturalHeight;
@@ -107,8 +169,8 @@ export const ImageUpscalerTool: React.FC = () => {
       startCtx.drawImage(sourceImg, 0, 0);
 
       while (curCanvas.width < targetW || curCanvas.height < targetH) {
-        const nextW = Math.min(targetW, Math.round(curCanvas.width * 1.6));
-        const nextH = Math.min(targetH, Math.round(curCanvas.height * 1.6));
+        const nextW = Math.min(targetW, Math.round(curCanvas.width * 1.5));
+        const nextH = Math.min(targetH, Math.round(curCanvas.height * 1.5));
         const stepCanvas = document.createElement('canvas');
         stepCanvas.width = nextW;
         stepCanvas.height = nextH;
@@ -122,8 +184,8 @@ export const ImageUpscalerTool: React.FC = () => {
       }
 
       const finalCtx = curCanvas.getContext('2d', { willReadFrequently: true });
-      if (finalCtx && sharpness > 0) {
-        applyUnsharpMask(finalCtx, curCanvas.width, curCanvas.height, sharpness);
+      if (finalCtx) {
+        enhanceUpscaledDetail(finalCtx, curCanvas.width, curCanvas.height, sharpness, denoise);
       }
 
       if (format === 'JPG') {
@@ -154,6 +216,7 @@ export const ImageUpscalerTool: React.FC = () => {
         height: curCanvas.height,
         sizeKb: Math.round((blob.size / 1024) * 10) / 10,
       });
+      setViewMode('upscaled');
       setShowPostDownload(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upscaling failed.');
@@ -168,10 +231,10 @@ export const ImageUpscalerTool: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[18px] font-semibold text-[#0B0B0F]">
-              Image Upscaler (2× / 3× / 4×)
+              Image Upscaler &amp; Sharpener (2× / 3× / 4×)
             </h2>
             <p className="text-[13px] text-[#474B57]">
-              Enlarge low-res photos with progressive smoothing &amp; edge sharpening—100% locally.
+              Enlarge resolution up to 4×, smooth JPEG compression blocks, and sharpen edges locally.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] px-3 py-1 text-[11.5px] font-medium text-[#067647]">
@@ -209,7 +272,7 @@ export const ImageUpscalerTool: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-3">
           <div>
             <span className="block text-[11.5px] font-medium text-[#474B57] mb-1">Scale</span>
             <div className="grid grid-cols-3 gap-1">
@@ -231,7 +294,7 @@ export const ImageUpscalerTool: React.FC = () => {
           </div>
 
           <label className="block text-[11.5px] font-medium text-[#474B57]">
-            Edge Sharpness ({sharpness}%)
+            Clarity / Sharpness ({sharpness}%)
             <input
               type="range"
               min={0}
@@ -243,8 +306,18 @@ export const ImageUpscalerTool: React.FC = () => {
             />
           </label>
 
+          <label className="flex items-center gap-2 pt-4 text-[12px] font-medium text-[#0B0B0F] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={denoise}
+              onChange={(e) => setDenoise(e.target.checked)}
+              className="h-4 w-4 rounded accent-[#1B48E8]"
+            />
+            De-JPEG Smooth
+          </label>
+
           <label className="block text-[11.5px] font-medium text-[#474B57]">
-            Output Format
+            Format
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as 'PNG' | 'JPG')}
@@ -267,7 +340,7 @@ export const ImageUpscalerTool: React.FC = () => {
           ) : (
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           )}
-          {isProcessing ? 'Upscaling…' : `Upscale ${scaleFactor}× Now`}
+          {isProcessing ? 'Upscaling & Sharpening…' : `Upscale ${scaleFactor}× & Sharpen`}
         </button>
 
         {error && (
@@ -282,23 +355,50 @@ export const ImageUpscalerTool: React.FC = () => {
               <div>
                 <div className="text-[13.5px] font-semibold text-[#067647]">{resultInfo.name}</div>
                 <div className="text-[12px] text-[#474B57] tabular-nums">
+                  {sourceImg ? `${sourceImg.naturalWidth}×${sourceImg.naturalHeight} → ` : ''}
                   {resultInfo.width}×{resultInfo.height}px · {resultInfo.sizeKb} KB
                 </div>
               </div>
-              <a
-                href={resultUrl}
-                download={resultInfo.name}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#067647] px-4 py-2 text-[13px] font-medium text-white"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Download
-              </a>
+              <div className="flex items-center gap-2">
+                {sourceUrl && (
+                  <div className="inline-flex rounded-lg border border-[#E2E6EE] bg-white p-0.5 text-[11.5px] font-medium">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('upscaled')}
+                      className={`rounded-md px-2.5 py-1 cursor-pointer ${
+                        viewMode === 'upscaled' ? 'bg-[#1B48E8] text-white' : 'text-[#474B57]'
+                      }`}
+                    >
+                      Upscaled
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('original')}
+                      className={`rounded-md px-2.5 py-1 cursor-pointer ${
+                        viewMode === 'original' ? 'bg-[#0B0B0F] text-white' : 'text-[#474B57]'
+                      }`}
+                    >
+                      Original
+                    </button>
+                  </div>
+                )}
+                <a
+                  href={resultUrl}
+                  download={resultInfo.name}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#067647] px-4 py-2 text-[13px] font-medium text-white"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Download
+                </a>
+              </div>
             </div>
-            <img
-              src={resultUrl}
-              alt={resultInfo.name}
-              className="max-h-[300px] w-auto mx-auto rounded-lg border border-[#D5DBE7] bg-white"
-            />
+            <div className="overflow-auto max-h-[340px] rounded-lg border border-[#D5DBE7] bg-white p-2 text-center">
+              <img
+                src={viewMode === 'original' && sourceUrl ? sourceUrl : resultUrl}
+                alt={resultInfo.name}
+                className="mx-auto max-w-full rounded"
+              />
+            </div>
           </div>
         )}
 
@@ -314,9 +414,9 @@ export const ImageUpscalerTool: React.FC = () => {
 
       <aside className="lg:col-span-4 space-y-4">
         <div className="rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-4 space-y-2 text-[12.5px] text-[#474B57]">
-          <h3 className="text-[13.5px] font-semibold text-[#0B0B0F]">Crisp Progressive Enlargement</h3>
+          <h3 className="text-[13.5px] font-semibold text-[#0B0B0F]">Detail &amp; Edge Enhancement</h3>
           <p>
-            Uses multi-pass progressive bicubic upscaling followed by an edge-preserving unsharp mask—great for enlarging small logos, portraits, and screenshots offline.
+            Smooths JPEG block artifacts before multi-pass progressive upscaling and dual-radius edge sharpening—no server uploads, unlimited.
           </p>
         </div>
         <AdSlot variant="sidebar-300x250" />

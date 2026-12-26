@@ -79,15 +79,15 @@ export const BgRemoverTool: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[18px] font-semibold text-[#0B0B0F]">
-              AI Background Remover
+              Free Full-Resolution AI Background Remover
             </h2>
             <p className="text-[13px] text-[#474B57]">
-              Remove background to transparent PNG or solid color—100% locally, no login.
+              Full HD export with no paywalls, no watermarks, manual brush control, and 100% privacy.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] px-3 py-1 text-[11.5px] font-medium text-[#067647]">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Zero Uploads
+            Full HD · Zero Uploads
           </span>
         </div>
 

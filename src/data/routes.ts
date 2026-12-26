@@ -758,20 +758,20 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
   '/bg-remover': {
     path: '/bg-remover',
-    title: 'Free AI Background Remover (No Login, PNG) — ExamFormFit',
+    title: 'Free HD AI Background Remover (No Paywall) — ExamFormFit',
     metaDescription:
-      'Remove image backgrounds to transparent PNG or solid color 100% locally in your browser. HD AI cutout + 1-tap Wand + manual brush, no login.',
+      'Free full-resolution AI background remover with zero paywalls, no watermarks, manual brush control, and 100% browser privacy. Export HD PNG.',
     keywords:
-      'background remover online free, remove bg transparent png, ai background remover no login, erase background from image, white background maker',
-    h1: 'AI Background Remover (Transparent PNG & Solid BG)',
+      'free hd background remover, remove.bg alternative free full resolution, ai background remover no watermark, no login background remover, transparent png maker, erase background from image',
+    h1: 'Free Full-HD AI Background Remover (Zero Uploads)',
     subtitle:
-      'Remove backgrounds automatically with HD AI + 1-tap Wand + Erase/Restore brush—100% on-device, unlimited.',
+      'Unlike paywalled tools that cap free downloads to low resolution, get full-HD PNG cutouts + manual brush control—100% private & free.',
     workspaceMode: 'bg-remover',
     pageType: 'tool',
     faqs: [
       {
-        question: 'Does the AI Background Remover upload my images?',
-        answer: 'No. The AI segmentation model runs locally in your browser tab with zero server uploads and zero watermarks.',
+        question: 'Is high-resolution background removal really free with no login?',
+        answer: 'Yes. Unlike sites that limit free users to small previews or charge for HD downloads, ExamFormFit exports full-resolution transparent PNGs with zero watermarks and zero uploads.',
       },
     ],
   },
