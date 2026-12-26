@@ -4,6 +4,7 @@ import {
   CONVERTER_LINKS,
   SITE_URL,
   isConverterMode,
+  isPdfSubdomainHost,
   resolveRouteConfig,
   type WorkspaceMode,
 } from './data/routes';
@@ -47,6 +48,16 @@ const VideoToJpgConverter = lazy(() =>
 const VideoToAudioConverter = lazy(() =>
   import('./components/converters/VideoToAudioConverter').then((m) => ({
     default: m.VideoToAudioConverter,
+  }))
+);
+const PdfEditorWorkspace = lazy(() =>
+  import('./components/converters/PdfEditorWorkspace').then((m) => ({
+    default: m.PdfEditorWorkspace,
+  }))
+);
+const OfficeToPdfConverter = lazy(() =>
+  import('./components/converters/OfficeToPdfConverter').then((m) => ({
+    default: m.OfficeToPdfConverter,
   }))
 );
 const PresetsDirectory = lazy(() =>
@@ -104,7 +115,8 @@ export default function App() {
         el.setAttribute('content', content);
       }
     };
-    const canonicalHref = route.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${route.path}`;
+    const activeBaseUrl = isPdfSubdomainHost() ? 'https://pdf.examformfit.tech' : SITE_URL;
+    const canonicalHref = route.path === '/' ? `${activeBaseUrl}/` : `${activeBaseUrl}${route.path}`;
 
     setMeta('meta[name="description"]', route.metaDescription);
     setMeta('meta[property="og:title"]', route.title);
@@ -451,6 +463,14 @@ export default function App() {
               )}
 
               {activeMode === 'video-to-audio' && <VideoToAudioConverter />}
+
+              {activeMode === 'pdf-editor' && (
+                <PdfEditorWorkspace onSendPdfToValidator={handleSendPdfToValidator} />
+              )}
+
+              {activeMode === 'office-to-pdf' && (
+                <OfficeToPdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
+              )}
             </Suspense>
 
             {/* Top Leaderboard Ad Slot placed cleanly right below the primary workspace so the interactive tool stays strictly above the fold */}

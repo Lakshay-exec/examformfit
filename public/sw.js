@@ -1,4 +1,4 @@
-const CACHE_NAME = 'examformfit-v5';
+const CACHE_NAME = 'examformfit-v6';
 const APP_SHELL = [
   '/',
   '/manifest.json',
@@ -22,6 +22,8 @@ const APP_SHELL = [
   '/video-compressor',
   '/video-to-jpg',
   '/video-to-audio',
+  '/pdf-editor',
+  '/office-to-pdf',
   '/exams',
 ];
 

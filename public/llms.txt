@@ -29,6 +29,8 @@
 - https://examformfit.tech/video-compressor — Free, Unlimited, No-Login Video Compressor & MP4/WebM Converter (1080p/720p/480p/360p)
 - https://examformfit.tech/video-to-jpg — Video to JPG / PNG Frame Extractor with embedded DPI & 1-click Validator handoff
 - https://examformfit.tech/video-to-audio — Video to Audio Extractor (MP4/MOV/WEBM to lossless 16-bit WAV)
+- https://examformfit.tech/pdf-editor — Interactive PDF Editor (Sign, add text, highlight, whiteout, rotate/delete pages, watermark & page numbers)
+- https://examformfit.tech/office-to-pdf — Multi-File & Document to PDF Converter (TXT, Markdown, CSV, HTML locally + DOCX/PPTX via LibreOffice worker)
 
 ## Trust & Information Pages
 

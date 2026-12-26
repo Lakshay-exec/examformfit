@@ -14,7 +14,9 @@ export type WorkspaceMode =
   | 'unlock-pdf'
   | 'video-compressor'
   | 'video-to-jpg'
-  | 'video-to-audio';
+  | 'video-to-audio'
+  | 'pdf-editor'
+  | 'office-to-pdf';
 
 export interface ConverterLinkItem {
   path: string;
@@ -88,6 +90,20 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
     shortLabel: 'Video → Audio',
     shortDesc: 'Extract lossless 16-bit WAV audio from any video offline',
   },
+  {
+    path: '/pdf-editor',
+    mode: 'pdf-editor',
+    label: 'Interactive PDF Editor',
+    shortLabel: 'PDF Editor',
+    shortDesc: 'Sign, add text, highlight, whiteout, rotate & watermark PDFs',
+  },
+  {
+    path: '/office-to-pdf',
+    mode: 'office-to-pdf',
+    label: 'Docs & Office to PDF',
+    shortLabel: 'Docs → PDF',
+    shortDesc: 'Convert TXT, MD, CSV, HTML & Office files to A4 PDF',
+  },
 ];
 
 export function isConverterMode(mode: WorkspaceMode): boolean {
@@ -100,7 +116,9 @@ export function isConverterMode(mode: WorkspaceMode): boolean {
     mode === 'unlock-pdf' ||
     mode === 'video-compressor' ||
     mode === 'video-to-jpg' ||
-    mode === 'video-to-audio'
+    mode === 'video-to-audio' ||
+    mode === 'pdf-editor' ||
+    mode === 'office-to-pdf'
   );
 }
 
@@ -689,9 +707,53 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
     pageType: 'info',
     faqs: [],
   },
+  '/pdf-editor': {
+    path: '/pdf-editor',
+    title: 'Free Online PDF Editor (Sign, Text, Whiteout) — ExamFormFit',
+    metaDescription:
+      'Edit PDFs locally in your browser: draw signatures, add text, highlight, whiteout, rotate/delete pages, watermark & number pages. No login, zero uploads.',
+    h1: 'Interactive PDF Editor (Zero Uploads, Unlimited)',
+    subtitle:
+      'Sign, add text, highlight, whiteout, rotate or delete pages, and add watermarks or page numbers—100% locally in your browser.',
+    workspaceMode: 'pdf-editor',
+    pageType: 'tool',
+    faqs: [
+      {
+        question: 'Are my PDFs uploaded when I edit or sign them here?',
+        answer: 'No. All PDF rendering and editing run strictly in your browser using pdf.js and pdf-lib with zero server uploads.',
+      },
+    ],
+  },
+  '/office-to-pdf': {
+    path: '/office-to-pdf',
+    title: 'Docs, Text, HTML & Office to PDF Converter — ExamFormFit',
+    metaDescription:
+      'Convert TXT, Markdown, CSV, HTML, and Office files into clean A4 PDFs locally with no login, no watermarks, and unlimited files.',
+    h1: 'Multi-File & Document to PDF Converter',
+    subtitle:
+      'Convert TXT, Markdown, CSV, and HTML locally in-browser (and DOCX/PPTX/XLSX when linked to a LibreOffice container).',
+    workspaceMode: 'office-to-pdf',
+    pageType: 'tool',
+    faqs: [
+      {
+        question: 'Which document formats convert 100% offline in the browser?',
+        answer: 'TXT, Markdown, CSV, and HTML convert directly in your browser via pdf-lib. For DOCX, PPTX, and XLSX, connect a LibreOffice container via VITE_OFFICE_CONVERTER_URL.',
+      },
+    ],
+  },
 };
+
+export function isPdfSubdomainHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  if (host === 'pdf.examformfit.tech' || host.startsWith('pdf.')) return true;
+  return new URLSearchParams(window.location.search).get('subdomain') === 'pdf';
+}
 
 export function resolveRouteConfig(pathname: string): RouteConfig {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
+  if (normalized === '/' && isPdfSubdomainHost()) {
+    return { ...ROUTE_CONFIGS['/pdf-editor'], path: '/' };
+  }
   return ROUTE_CONFIGS[normalized] ?? ROUTE_CONFIGS['/'];
 }
