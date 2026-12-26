@@ -66,6 +66,16 @@ const UniversalImageConverter = lazy(() =>
     default: m.UniversalImageConverter,
   }))
 );
+const BgRemoverTool = lazy(() =>
+  import('./components/converters/BgRemoverTool').then((m) => ({
+    default: m.BgRemoverTool,
+  }))
+);
+const ImageUpscalerTool = lazy(() =>
+  import('./components/converters/ImageUpscalerTool').then((m) => ({
+    default: m.ImageUpscalerTool,
+  }))
+);
 const PresetsDirectory = lazy(() =>
   import('./components/PresetsDirectory').then((m) => ({ default: m.PresetsDirectory }))
 );
@@ -486,6 +496,10 @@ export default function App() {
               )}
 
               {activeMode === 'image-converter' && <UniversalImageConverter />}
+
+              {activeMode === 'bg-remover' && <BgRemoverTool />}
+
+              {activeMode === 'image-upscaler' && <ImageUpscalerTool />}
             </Suspense>
 
             {/* Top Leaderboard Ad Slot placed cleanly right below the primary workspace so the interactive tool stays strictly above the fold */}

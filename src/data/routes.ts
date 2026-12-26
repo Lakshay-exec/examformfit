@@ -17,14 +17,16 @@ export type WorkspaceMode =
   | 'video-to-audio'
   | 'pdf-editor'
   | 'office-to-pdf'
-  | 'image-converter';
+  | 'image-converter'
+  | 'bg-remover'
+  | 'image-upscaler';
 
 export type SubdomainSuite = 'main' | 'pdf' | 'img' | 'video';
 
 export interface ConverterLinkItem {
   path: string;
   mode: WorkspaceMode;
-  suite: 'pdf' | 'img' | 'video';
+  suite: 'exam' | 'pdf' | 'img' | 'video';
   label: string;
   shortLabel: string;
   shortDesc: string;
@@ -40,9 +42,25 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
     shortDesc: 'Convert PNG, JPG, WEBP, BMP, ICO, SVG, AVIF & HEIC offline',
   },
   {
+    path: '/bg-remover',
+    mode: 'bg-remover',
+    suite: 'img',
+    label: 'AI Background Remover',
+    shortLabel: 'BG Remover',
+    shortDesc: 'Remove background to transparent PNG or solid color locally',
+  },
+  {
+    path: '/image-upscaler',
+    mode: 'image-upscaler',
+    suite: 'img',
+    label: 'Image Upscaler (2× / 4×)',
+    shortLabel: 'Image Upscaler',
+    shortDesc: 'Enlarge low-res photos cleanly with edge sharpening',
+  },
+  {
     path: '/heic-to-jpg',
     mode: 'heic-to-jpg',
-    suite: 'img',
+    suite: 'exam',
     label: 'HEIC to JPG Converter',
     shortLabel: 'HEIC → JPG',
     shortDesc: 'iPhone HEIC/HEIF batch to JPG with optional KB cap',
@@ -50,7 +68,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/webp-to-jpg',
     mode: 'webp-to-jpg',
-    suite: 'img',
+    suite: 'exam',
     label: 'WEBP & PNG to JPG',
     shortLabel: 'WEBP/PNG → JPG',
     shortDesc: 'Flatten transparent PNGs to #FFFFFF white RGB JPG',
@@ -142,7 +160,9 @@ export function isConverterMode(mode: WorkspaceMode): boolean {
     mode === 'video-to-audio' ||
     mode === 'pdf-editor' ||
     mode === 'office-to-pdf' ||
-    mode === 'image-converter'
+    mode === 'image-converter' ||
+    mode === 'bg-remover' ||
+    mode === 'image-upscaler'
   );
 }
 
@@ -735,6 +755,44 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
     workspaceMode: 'validator',
     pageType: 'info',
     faqs: [],
+  },
+  '/bg-remover': {
+    path: '/bg-remover',
+    title: 'Free AI Background Remover (No Login, PNG) — ExamFormFit',
+    metaDescription:
+      'Remove image backgrounds to transparent PNG or solid color 100% locally in your browser. HD AI cutout + 1-tap Wand + manual brush, no login.',
+    keywords:
+      'background remover online free, remove bg transparent png, ai background remover no login, erase background from image, white background maker',
+    h1: 'AI Background Remover (Transparent PNG & Solid BG)',
+    subtitle:
+      'Remove backgrounds automatically with HD AI + 1-tap Wand + Erase/Restore brush—100% on-device, unlimited.',
+    workspaceMode: 'bg-remover',
+    pageType: 'tool',
+    faqs: [
+      {
+        question: 'Does the AI Background Remover upload my images?',
+        answer: 'No. The AI segmentation model runs locally in your browser tab with zero server uploads and zero watermarks.',
+      },
+    ],
+  },
+  '/image-upscaler': {
+    path: '/image-upscaler',
+    title: 'Free Image Upscaler 2x / 4x (No Login) — ExamFormFit',
+    metaDescription:
+      'Upscale and sharpen low-resolution photos 2x, 3x, or 4x locally in your browser with progressive smoothing and edge sharpening. Free, unlimited.',
+    keywords:
+      'image upscaler online free, 4x image enlarger, increase image resolution without losing quality, sharpen blurry photo, no login, unlimited',
+    h1: 'Image Upscaler (2× / 3× / 4× Local Enhancer)',
+    subtitle:
+      'Enlarge small images cleanly up to 4× with progressive scaling and edge sharpening—free, unlimited, no login.',
+    workspaceMode: 'image-upscaler',
+    pageType: 'tool',
+    faqs: [
+      {
+        question: 'Can I upscale multiple images without watermarks or limits?',
+        answer: 'Yes. Everything runs locally in your browser with zero account limits, zero watermarks, and zero server uploads.',
+      },
+    ],
   },
   '/image-converter': {
     path: '/image-converter',
