@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, Menu, ShieldCheck, Star, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Download, FileText, Film, Image as ImageIcon, Menu, ShieldCheck, Star, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { CONVERTER_LINKS } from '../data/routes';
+import { getActiveSubdomain, getSubdomainOrigin, type SubdomainSuite } from '../data/routes';
 
 interface NavbarProps {
   currentPath: string;
@@ -16,39 +16,33 @@ const NAV_ITEMS_BEFORE = [
 const NAV_ITEMS_AFTER = [
   { label: 'Error Debugger', path: '/portal-upload-error-fixer' },
   { label: 'All Presets', path: '/exams' },
-  { label: 'FAQ', path: '#faq' },
+];
+
+const SUITE_BUTTONS: { suite: SubdomainSuite; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { suite: 'pdf', label: 'PDF Editor', icon: FileText },
+  { suite: 'img', label: 'Image Tools', icon: ImageIcon },
+  { suite: 'video', label: 'Video Tools', icon: Film },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [convertersOpen, setConvertersOpen] = useState(false);
   const [showIosInstall, setShowIosInstall] = useState(false);
-  const convertersRef = useRef<HTMLDivElement>(null);
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const activeSuite = getActiveSubdomain();
 
-  const isConverterRoute = CONVERTER_LINKS.some((c) => c.path === currentPath);
-
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (convertersRef.current && !convertersRef.current.contains(e.target as Node)) {
-        setConvertersOpen(false);
+  const buildSuiteHref = (suite: SubdomainSuite): string => {
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname.toLowerCase();
+      if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.vercel.app')) {
+        return suite === 'main' ? '/' : `/?subdomain=${suite}`;
       }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setConvertersOpen(false);
-    };
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
+    }
+    return `${getSubdomainOrigin(suite)}/`;
+  };
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
     e.preventDefault();
     setMobileMenuOpen(false);
-    setConvertersOpen(false);
     if (path === '#faq') {
       const el = document.getElementById('faq-section');
       if (el) {
@@ -114,69 +108,42 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
           {/* Primary Navigation */}
           <nav
             aria-label="Main navigation"
-            className="hidden lg:flex items-center gap-5 text-[14px] font-medium text-[#474B57]"
+            className="hidden lg:flex items-center gap-4 text-[13.5px] font-medium text-[#474B57]"
           >
-            {NAV_ITEMS_BEFORE.map(renderNavLink)}
-
-            {/* Converters Dropdown */}
-            <div ref={convertersRef} className="relative">
-              <button
-                type="button"
-                aria-expanded={convertersOpen}
-                aria-haspopup="menu"
-                onClick={() => setConvertersOpen((v) => !v)}
-                className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 py-1 transition-colors hover:text-[#0B0B0F] cursor-pointer ${
-                  isConverterRoute || convertersOpen
-                    ? 'text-[#1B48E8] font-semibold'
-                    : 'text-[#474B57]'
-                }`}
+            {activeSuite === 'main' ? (
+              <>
+                {NAV_ITEMS_BEFORE.map(renderNavLink)}
+                {NAV_ITEMS_AFTER.map(renderNavLink)}
+              </>
+            ) : (
+              <a
+                href={buildSuiteHref('main')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-1.5 text-[12.5px] font-medium text-[#0B0B0F] hover:border-[#1B48E8] hover:text-[#1B48E8] whitespace-nowrap"
               >
-                Converters
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${
-                    convertersOpen ? 'rotate-180' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
+                Exam Resizer
+              </a>
+            )}
 
-              {convertersOpen && (
-                <div
-                  role="menu"
-                  aria-label="Local browser converters"
-                  className="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-1.5 shadow-lg"
-                >
-                  <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#474B57]">
-                    Local Converters · Zero Upload
-                  </div>
-                  {CONVERTER_LINKS.map((conv) => {
-                    const active = currentPath === conv.path;
-                    return (
-                      <a
-                        key={conv.path}
-                        role="menuitem"
-                        href={conv.path}
-                        onClick={(e) => handleLinkClick(e, conv.path)}
-                        className={`block rounded-lg px-2.5 py-2 transition-colors ${
-                          active
-                            ? 'bg-[#1B48E8]/8 text-[#1B48E8]'
-                            : 'text-[#0B0B0F] hover:bg-[#F7F8FA]'
-                        }`}
-                      >
-                        <div className="text-[13px] font-semibold leading-tight">
-                          {conv.label}
-                        </div>
-                        <div className="mt-0.5 text-[11.5px] font-normal text-[#474B57]">
-                          {conv.shortDesc}
-                        </div>
-                      </a>
-                    );
-                  })}
-                </div>
-              )}
+            {/* 3 Dedicated Subdomain Suite Buttons */}
+            <div className="flex items-center gap-1.5 pl-2 border-l border-[#E2E6EE]">
+              {SUITE_BUTTONS.map(({ suite, label, icon: Icon }) => {
+                const isCurrent = activeSuite === suite;
+                return (
+                  <a
+                    key={suite}
+                    href={buildSuiteHref(suite)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors ${
+                      isCurrent
+                        ? 'bg-[#1B48E8] text-white'
+                        : 'border border-[#E2E6EE] bg-[#FFFFFF] text-[#0B0B0F] hover:border-[#1B48E8] hover:text-[#1B48E8]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {label}
+                  </a>
+                );
+              })}
             </div>
-
-            {NAV_ITEMS_AFTER.map(renderNavLink)}
           </nav>
 
           {/* Right Utility Actions */}
@@ -263,21 +230,29 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
 
             <div className="pt-2 border-t border-[#E2E6EE]">
               <div className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#474B57]">
-                Local Converters (Zero Upload)
+                Dedicated Tool Suites
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                {CONVERTER_LINKS.map((conv) => (
+                {activeSuite !== 'main' && (
                   <a
-                    key={conv.path}
-                    href={conv.path}
-                    onClick={(e) => handleLinkClick(e, conv.path)}
-                    className={`rounded-lg px-3 py-2 text-[13px] font-medium ${
-                      currentPath === conv.path
-                        ? 'bg-[#1B48E8]/8 text-[#1B48E8]'
-                        : 'text-[#0B0B0F] hover:bg-[#F7F8FA]'
+                    href={buildSuiteHref('main')}
+                    className="rounded-lg border border-[#E2E6EE] px-3 py-2 text-[13px] font-medium text-[#0B0B0F] hover:bg-[#F7F8FA]"
+                  >
+                    Exam Resizer
+                  </a>
+                )}
+                {SUITE_BUTTONS.map(({ suite, label, icon: Icon }) => (
+                  <a
+                    key={suite}
+                    href={buildSuiteHref(suite)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium ${
+                      activeSuite === suite
+                        ? 'bg-[#1B48E8] text-white'
+                        : 'border border-[#E2E6EE] text-[#0B0B0F] hover:bg-[#F7F8FA]'
                     }`}
                   >
-                    {conv.shortLabel}
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {label}
                   </a>
                 ))}
               </div>

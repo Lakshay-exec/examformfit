@@ -3,8 +3,9 @@ import { ArrowLeft, FileText, Layers, ShieldCheck, Wrench } from 'lucide-react';
 import {
   CONVERTER_LINKS,
   SITE_URL,
+  getActiveSubdomain,
+  getSubdomainOrigin,
   isConverterMode,
-  isPdfSubdomainHost,
   resolveRouteConfig,
   type WorkspaceMode,
 } from './data/routes';
@@ -115,7 +116,8 @@ export default function App() {
         el.setAttribute('content', content);
       }
     };
-    const activeBaseUrl = isPdfSubdomainHost() ? 'https://pdf.examformfit.tech' : SITE_URL;
+    const activeSubdomain = getActiveSubdomain();
+    const activeBaseUrl = getSubdomainOrigin(activeSubdomain);
     const canonicalHref = route.path === '/' ? `${activeBaseUrl}/` : `${activeBaseUrl}${route.path}`;
 
     setMeta('meta[name="description"]', route.metaDescription);
@@ -369,7 +371,10 @@ export default function App() {
             aria-label="Local converters suite"
             className="mb-4 grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-1.5 rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-1.5"
           >
-            {CONVERTER_LINKS.map((conv) => {
+            {CONVERTER_LINKS.filter((conv) => {
+              const activeLink = CONVERTER_LINKS.find((c) => c.mode === activeMode);
+              return activeLink ? conv.suite === activeLink.suite : true;
+            }).map((conv) => {
               const isSelected = activeMode === conv.mode;
               return (
                 <a

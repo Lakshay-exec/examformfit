@@ -18,9 +18,12 @@ export type WorkspaceMode =
   | 'pdf-editor'
   | 'office-to-pdf';
 
+export type SubdomainSuite = 'main' | 'pdf' | 'img' | 'video';
+
 export interface ConverterLinkItem {
   path: string;
   mode: WorkspaceMode;
+  suite: 'pdf' | 'img' | 'video';
   label: string;
   shortLabel: string;
   shortDesc: string;
@@ -30,6 +33,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/heic-to-jpg',
     mode: 'heic-to-jpg',
+    suite: 'img',
     label: 'HEIC to JPG Converter',
     shortLabel: 'HEIC → JPG',
     shortDesc: 'iPhone HEIC/HEIF batch to JPG with optional KB cap',
@@ -37,6 +41,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/webp-to-jpg',
     mode: 'webp-to-jpg',
+    suite: 'img',
     label: 'WEBP & PNG to JPG',
     shortLabel: 'WEBP/PNG → JPG',
     shortDesc: 'Flatten transparent PNGs to #FFFFFF white RGB JPG',
@@ -44,6 +49,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/jpg-to-pdf',
     mode: 'jpg-to-pdf',
+    suite: 'pdf',
     label: 'Images to PDF Converter',
     shortLabel: 'Images → PDF',
     shortDesc: 'Combine JPG/PNG/WEBP into A4 or fitted PDF',
@@ -51,6 +57,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/pdf-to-jpg',
     mode: 'pdf-to-jpg',
+    suite: 'pdf',
     label: 'PDF to JPG / PNG Extractor',
     shortLabel: 'PDF → JPG/PNG',
     shortDesc: 'Render PDF pages at 150, 200, or 300 DPI locally',
@@ -58,6 +65,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/merge-pdf',
     mode: 'merge-pdf',
+    suite: 'pdf',
     label: 'Merge PDF & Remove Pages',
     shortLabel: 'Merge PDF',
     shortDesc: 'Combine PDFs & delete pages losslessly with pdf-lib',
@@ -65,6 +73,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/unlock-pdf',
     mode: 'unlock-pdf',
+    suite: 'pdf',
     label: 'Unlock Protected PDF',
     shortLabel: 'Unlock PDF',
     shortDesc: 'Remove password from e-Aadhaar & bank statements locally',
@@ -72,6 +81,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/video-compressor',
     mode: 'video-compressor',
+    suite: 'video',
     label: 'Video Compressor (MP4/WebM)',
     shortLabel: 'Compress Video',
     shortDesc: 'Shrink MP4, MOV & WebM under MB limits with no login',
@@ -79,6 +89,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/video-to-jpg',
     mode: 'video-to-jpg',
+    suite: 'video',
     label: 'Video to JPG / PNG Frames',
     shortLabel: 'Video → JPG',
     shortDesc: 'Extract full-resolution JPG/PNG frames & send to Validator',
@@ -86,6 +97,7 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/video-to-audio',
     mode: 'video-to-audio',
+    suite: 'video',
     label: 'Video to Audio (WAV)',
     shortLabel: 'Video → Audio',
     shortDesc: 'Extract lossless 16-bit WAV audio from any video offline',
@@ -93,13 +105,15 @@ export const CONVERTER_LINKS: ConverterLinkItem[] = [
   {
     path: '/pdf-editor',
     mode: 'pdf-editor',
+    suite: 'pdf',
     label: 'Interactive PDF Editor',
     shortLabel: 'PDF Editor',
-    shortDesc: 'Sign, add text, highlight, whiteout, rotate & watermark PDFs',
+    shortDesc: 'Edit text, sign, highlight, whiteout, rotate & watermark PDFs',
   },
   {
     path: '/office-to-pdf',
     mode: 'office-to-pdf',
+    suite: 'pdf',
     label: 'Docs & Office to PDF',
     shortLabel: 'Docs → PDF',
     shortDesc: 'Convert TXT, MD, CSV, HTML & Office files to A4 PDF',
@@ -743,17 +757,35 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
   },
 };
 
-export function isPdfSubdomainHost(): boolean {
-  if (typeof window === 'undefined') return false;
+export function getActiveSubdomain(): SubdomainSuite {
+  if (typeof window === 'undefined') return 'main';
   const host = window.location.hostname.toLowerCase();
-  if (host === 'pdf.examformfit.tech' || host.startsWith('pdf.')) return true;
-  return new URLSearchParams(window.location.search).get('subdomain') === 'pdf';
+  if (host === 'pdf.examformfit.tech' || host.startsWith('pdf.')) return 'pdf';
+  if (host === 'img.examformfit.tech' || host.startsWith('img.')) return 'img';
+  if (host === 'video.examformfit.tech' || host.startsWith('video.')) return 'video';
+  const q = new URLSearchParams(window.location.search).get('subdomain');
+  if (q === 'pdf' || q === 'img' || q === 'video') return q;
+  return 'main';
+}
+
+export function getSubdomainOrigin(suite: SubdomainSuite): string {
+  if (suite === 'pdf') return 'https://pdf.examformfit.tech';
+  if (suite === 'img') return 'https://img.examformfit.tech';
+  if (suite === 'video') return 'https://video.examformfit.tech';
+  return SITE_URL;
+}
+
+export function isPdfSubdomainHost(): boolean {
+  return getActiveSubdomain() === 'pdf';
 }
 
 export function resolveRouteConfig(pathname: string): RouteConfig {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
-  if (normalized === '/' && isPdfSubdomainHost()) {
-    return { ...ROUTE_CONFIGS['/pdf-editor'], path: '/' };
+  if (normalized === '/') {
+    const sub = getActiveSubdomain();
+    if (sub === 'pdf') return { ...ROUTE_CONFIGS['/pdf-editor'], path: '/' };
+    if (sub === 'img') return { ...ROUTE_CONFIGS['/heic-to-jpg'], path: '/' };
+    if (sub === 'video') return { ...ROUTE_CONFIGS['/video-compressor'], path: '/' };
   }
   return ROUTE_CONFIGS[normalized] ?? ROUTE_CONFIGS['/'];
 }

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Download,
   Eraser,
+  FileEdit,
   Highlighter,
   Loader2,
   PenTool,
@@ -23,7 +24,16 @@ interface PdfEditorWorkspaceProps {
   onSendPdfToValidator: (file: File) => void;
 }
 
-type EditorTool = 'draw' | 'text' | 'highlight' | 'whiteout';
+type EditorTool = 'edit-text' | 'draw' | 'text' | 'highlight' | 'whiteout';
+
+interface DetectedPdfText {
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1 (top)
+  w: number; // normalized 0..1
+  h: number; // normalized 0..1
+  fontSizePx: number;
+  str: string;
+}
 
 interface StrokeOp {
   kind: 'stroke';
@@ -75,11 +85,14 @@ export const PdfEditorWorkspace: React.FC<PdfEditorWorkspaceProps> = ({ onSendPd
   const [pages, setPages] = useState<PageState[]>([]);
   const [activeIdx, setActiveIdx] = useState<number>(0);
 
-  const [tool, setTool] = useState<EditorTool>('draw');
+  const [tool, setTool] = useState<EditorTool>('edit-text');
   const [color, setColor] = useState<string>('#0B0B0F');
   const [strokeWidth, setStrokeWidth] = useState<number>(3);
   const [textInput, setTextInput] = useState<string>('Verified Copy');
   const [fontSize, setFontSize] = useState<number>(16);
+  const [detectedTexts, setDetectedTexts] = useState<DetectedPdfText[]>([]);
+  const [selectedTextIdx, setSelectedTextIdx] = useState<number | null>(null);
+  const [replacementText, setReplacementText] = useState<string>('');
   const [addPageNumbers, setAddPageNumbers] = useState<boolean>(false);
   const [watermarkText, setWatermarkText] = useState<string>('');
 
@@ -122,6 +135,17 @@ export const PdfEditorWorkspace: React.FC<PdfEditorWorkspaceProps> = ({ onSendPd
       const list = [...(annotations[currentPageState.originalIndex] ?? [])];
       if (extraOp) list.push(extraOp);
 
+      if (tool === 'edit-text') {
+        detectedTexts.forEach((dt, idx) => {
+          ctx.save();
+          ctx.strokeStyle = idx === selectedTextIdx ? '#1B48E8' : 'rgba(27, 72, 232, 0.35)';
+          ctx.lineWidth = idx === selectedTextIdx ? 2 : 1;
+          ctx.setLineDash(idx === selectedTextIdx ? [] : [3, 2]);
+          ctx.strokeRect(dt.x * w, dt.y * h, dt.w * w, dt.h * h);
+          ctx.restore();
+        });
+      }
+
       for (const op of list) {
         if (op.kind === 'stroke') {
           if (op.points.length === 0) continue;
@@ -156,13 +180,20 @@ export const PdfEditorWorkspace: React.FC<PdfEditorWorkspaceProps> = ({ onSendPd
         }
       }
     },
-    [annotations, currentPageState]
+    [annotations, currentPageState, detectedTexts, selectedTextIdx, tool]
   );
 
   const renderCurrentPage = useCallback(async () => {
     const proxy = pdfDocProxyRef.current as {
       getPage: (n: number) => Promise<{
-        getViewport: (opts: { scale: number; rotation?: number }) => { width: number; height: number };
+        getViewport: (opts: { scale: number; rotation?: number }) => {
+          width: number;
+          height: number;
+          transform: number[];
+        };
+        getTextContent: () => Promise<{
+          items: Array<{ str?: string; transform?: number[]; width?: number; height?: number }>;
+        }>;
         render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> };
       }>;
     } | null;
@@ -186,6 +217,36 @@ export const PdfEditorWorkspace: React.FC<PdfEditorWorkspaceProps> = ({ onSendPd
     const ctx = bg.getContext('2d');
     if (!ctx) return;
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+    // Extract selectable text runs so users can click & replace pre-written PDF text
+    try {
+      const tc = await page.getTextContent();
+      const [a, b, c, d, e, f] = vp.transform;
+      const items: DetectedPdfText[] = [];
+      for (const it of tc.items) {
+        if (!it.str || !it.str.trim() || !it.transform) continue;
+        const tx = it.transform[4];
+        const ty = it.transform[5];
+        const vx = a * tx + c * ty + e;
+        const vy = b * tx + d * ty + f;
+        const fontPx = Math.max(8, Math.hypot(it.transform[2], it.transform[3]) * scale);
+        const boxW = Math.max(12, (it.width ?? fontPx * it.str.length * 0.55) * scale);
+        const boxH = fontPx * 1.2;
+        items.push({
+          x: Math.max(0, vx / bg.width),
+          y: Math.max(0, (vy - fontPx) / bg.height),
+          w: Math.min(1, boxW / bg.width),
+          h: Math.min(1, boxH / bg.height),
+          fontSizePx: Math.round(fontPx),
+          str: it.str,
+        });
+      }
+      setDetectedTexts(items);
+      setSelectedTextIdx(null);
+    } catch {
+      setDetectedTexts([]);
+    }
+
     drawOverlay();
   }, [currentPageState, drawOverlay]);
 
@@ -247,6 +308,19 @@ export const PdfEditorWorkspace: React.FC<PdfEditorWorkspaceProps> = ({ onSendPd
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!currentPageState) return;
     const pt = getNormPoint(e);
+
+    if (tool === 'edit-text') {
+      const hitIdx = detectedTexts.findIndex(
+        (dt) => pt.x >= dt.x && pt.x <= dt.x + dt.w && pt.y >= dt.y && pt.y <= dt.y + dt.h
+      );
+      if (hitIdx >= 0) {
+        setSelectedTextIdx(hitIdx);
+        setReplacementText(detectedTexts[hitIdx].str);
+      } else {
+        setSelectedTextIdx(null);
+      }
+      return;
+    }
 
     if (tool === 'text') {
       const clean = textInput.trim();
@@ -525,9 +599,10 @@ export const PdfEditorWorkspace: React.FC<PdfEditorWorkspaceProps> = ({ onSendPd
         {currentPageState && (
           <>
             {/* Tool Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-1.5">
               {(
                 [
+                  { id: 'edit-text', label: 'Edit Text', icon: FileEdit },
                   { id: 'draw', label: 'Draw / Sign', icon: PenTool },
                   { id: 'text', label: 'Add Text', icon: Type },
                   { id: 'highlight', label: 'Highlight', icon: Highlighter },
@@ -570,6 +645,62 @@ export const PdfEditorWorkspace: React.FC<PdfEditorWorkspaceProps> = ({ onSendPd
                       style={{ backgroundColor: c }}
                     />
                   ))}
+                </div>
+              )}
+
+              {tool === 'edit-text' && (
+                <div className="flex flex-1 flex-wrap items-center gap-2 min-w-[220px]">
+                  {selectedTextIdx !== null && detectedTexts[selectedTextIdx] ? (
+                    <>
+                      <input
+                        type="text"
+                        value={replacementText}
+                        onChange={(e) => setReplacementText(e.target.value)}
+                        className="flex-1 min-w-[140px] rounded-md border border-[#1B48E8] bg-white px-2.5 py-1 text-[12.5px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!currentPageState || selectedTextIdx === null) return;
+                          const dt = detectedTexts[selectedTextIdx];
+                          const whiteRect: RectOp = {
+                            kind: 'rect',
+                            x: Math.max(0, dt.x - 0.004),
+                            y: Math.max(0, dt.y - 0.004),
+                            w: dt.w + 0.008,
+                            h: dt.h + 0.008,
+                            color: '#FFFFFF',
+                          };
+                          const newText: TextOp = {
+                            kind: 'text',
+                            x: dt.x,
+                            y: dt.y,
+                            text: replacementText,
+                            color,
+                            fontSize: dt.fontSizePx,
+                          };
+                          setAnnotations((prev) => ({
+                            ...prev,
+                            [currentPageState.originalIndex]: [
+                              ...(prev[currentPageState.originalIndex] ?? []),
+                              whiteRect,
+                              newText,
+                            ],
+                          }));
+                          setSelectedTextIdx(null);
+                        }}
+                        className="rounded-md bg-[#1B48E8] px-3 py-1 text-[12px] font-medium text-white cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-[#474B57]">
+                      {detectedTexts.length > 0
+                        ? 'Tap any highlighted text box on the PDF to edit it.'
+                        : 'No selectable text on this page (scanned PDF) — use Whiteout + Add Text.'}
+                    </span>
+                  )}
                 </div>
               )}
 
