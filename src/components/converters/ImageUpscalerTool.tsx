@@ -101,6 +101,9 @@ export const ImageUpscalerTool: React.FC = () => {
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [sourceImg, setSourceImg] = useState<HTMLImageElement | null>(null);
   const [scaleFactor, setScaleFactor] = useState<2 | 3 | 4>(2);
+  const [engineMode, setEngineMode] = useState<'fast' | 'ai'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'fast' : 'ai'
+  );
   const [sharpness, setSharpness] = useState<number>(65);
   const [denoise, setDenoise] = useState<boolean>(true);
   const [format, setFormat] = useState<'PNG' | 'JPG'>('PNG');
@@ -158,26 +161,24 @@ export const ImageUpscalerTool: React.FC = () => {
 
     try {
       let curCanvas: HTMLCanvasElement;
-      try {
-        curCanvas = await runAiUpscale(sourceImg, scaleFactor, (pct) => setAiProgress(pct));
-      } catch {
-        // Fallback to local progressive bicubic + detail enhancement if WebGL/model fetch fails
+      const runFastCrisp = () => {
         const maxOut = 4800;
         const targetW = Math.min(maxOut, sourceImg.naturalWidth * scaleFactor);
         const targetH = Math.min(
           maxOut,
           Math.round((targetW / sourceImg.naturalWidth) * sourceImg.naturalHeight)
         );
-        curCanvas = document.createElement('canvas');
-        curCanvas.width = sourceImg.naturalWidth;
-        curCanvas.height = sourceImg.naturalHeight;
-        const startCtx = curCanvas.getContext('2d');
+        const c = document.createElement('canvas');
+        c.width = sourceImg.naturalWidth;
+        c.height = sourceImg.naturalHeight;
+        const startCtx = c.getContext('2d');
         if (!startCtx) throw new Error('Canvas unavailable.');
         startCtx.drawImage(sourceImg, 0, 0);
 
-        while (curCanvas.width < targetW || curCanvas.height < targetH) {
-          const nextW = Math.min(targetW, Math.round(curCanvas.width * 1.5));
-          const nextH = Math.min(targetH, Math.round(curCanvas.height * 1.5));
+        let cur = c;
+        while (cur.width < targetW || cur.height < targetH) {
+          const nextW = Math.min(targetW, Math.round(cur.width * 1.5));
+          const nextH = Math.min(targetH, Math.round(cur.height * 1.5));
           const stepCanvas = document.createElement('canvas');
           stepCanvas.width = nextW;
           stepCanvas.height = nextH;
@@ -185,10 +186,21 @@ export const ImageUpscalerTool: React.FC = () => {
           if (!sCtx) throw new Error('Canvas step failed.');
           sCtx.imageSmoothingEnabled = true;
           sCtx.imageSmoothingQuality = 'high';
-          sCtx.drawImage(curCanvas, 0, 0, nextW, nextH);
-          curCanvas = stepCanvas;
+          sCtx.drawImage(cur, 0, 0, nextW, nextH);
+          cur = stepCanvas;
           if (nextW === targetW && nextH === targetH) break;
         }
+        return cur;
+      };
+
+      if (engineMode === 'ai') {
+        try {
+          curCanvas = await runAiUpscale(sourceImg, scaleFactor, (pct) => setAiProgress(pct));
+        } catch {
+          curCanvas = runFastCrisp();
+        }
+      } else {
+        curCanvas = runFastCrisp();
       }
 
       const finalCtx = curCanvas.getContext('2d', { willReadFrequently: true });
@@ -281,7 +293,35 @@ export const ImageUpscalerTool: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-3">
+          <div>
+            <span className="block text-[11.5px] font-medium text-[#474B57] mb-1">Mode</span>
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => setEngineMode('fast')}
+                className={`rounded-md py-1.5 text-[12px] font-semibold cursor-pointer ${
+                  engineMode === 'fast'
+                    ? 'bg-[#1B48E8] text-white'
+                    : 'border border-[#E2E6EE] bg-white text-[#0B0B0F]'
+                }`}
+              >
+                Fast (Zero Lag)
+              </button>
+              <button
+                type="button"
+                onClick={() => setEngineMode('ai')}
+                className={`rounded-md py-1.5 text-[12px] font-semibold cursor-pointer ${
+                  engineMode === 'ai'
+                    ? 'bg-[#0B0B0F] text-white'
+                    : 'border border-[#E2E6EE] bg-white text-[#0B0B0F]'
+                }`}
+              >
+                AI (ESRGAN)
+              </button>
+            </div>
+          </div>
+
           <div>
             <span className="block text-[11.5px] font-medium text-[#474B57] mb-1">Scale</span>
             <div className="grid grid-cols-3 gap-1">
@@ -349,10 +389,16 @@ export const ImageUpscalerTool: React.FC = () => {
           ) : (
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           )}
-          {isProcessing ? `AI Upscaling… ${aiProgress ?? 0}%` : `AI Upscale ${scaleFactor}×`}
+          {isProcessing
+            ? engineMode === 'ai'
+              ? `AI Upscaling… ${aiProgress ?? 0}%`
+              : 'Upscaling…'
+            : engineMode === 'ai'
+              ? `AI Upscale ${scaleFactor}×`
+              : `Fast Upscale ${scaleFactor}×`}
         </button>
 
-        {isProcessing && aiProgress !== null && (
+        {isProcessing && engineMode === 'ai' && aiProgress !== null && (
           <div className="space-y-1">
             <div className="flex justify-between text-[11.5px] text-[#474B57]">
               <span>Running ESRGAN AI super-resolution locally…</span>

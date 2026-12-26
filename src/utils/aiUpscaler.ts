@@ -19,8 +19,17 @@ export async function runAiUpscale(
         : import('@upscalerjs/esrgan-slim/2x'),
   ]);
 
-  // Cap input max dimension so upscaled output stays within safe browser WebGL/Canvas limits
-  const maxInputDim = scaleFactor === 4 ? 900 : scaleFactor === 3 ? 1100 : 1400;
+  // Cap input max dimension on mobile/desktop so ESRGAN runs in ~1-3s without freezing WebGL
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const maxInputDim = isMobile
+    ? scaleFactor === 4
+      ? 420
+      : 540
+    : scaleFactor === 4
+      ? 680
+      : scaleFactor === 3
+        ? 840
+        : 1024;
   const scale = Math.min(
     1,
     maxInputDim / Math.max(sourceImg.naturalWidth, sourceImg.naturalHeight)
