@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Loader2, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import { loadImageFromBlob, normalizeInputImageFile } from '../../utils/imageProcessor';
+import { runAiUpscale } from '../../utils/aiUpscaler';
 import { AdSlot } from '../AdSlot';
 import { PostDownloadCard } from '../PostDownloadCard';
 
@@ -105,6 +106,7 @@ export const ImageUpscalerTool: React.FC = () => {
   const [format, setFormat] = useState<'PNG' | 'JPG'>('PNG');
   const [viewMode, setViewMode] = useState<'upscaled' | 'original'>('upscaled');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [aiProgress, setAiProgress] = useState<number | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultInfo, setResultInfo] = useState<{
     name: string;
@@ -148,43 +150,49 @@ export const ImageUpscalerTool: React.FC = () => {
     if (!sourceImg || !sourceFile) return;
     setError(null);
     setIsProcessing(true);
+    setAiProgress(2);
     if (resultUrl) {
       URL.revokeObjectURL(resultUrl);
       setResultUrl(null);
     }
 
     try {
-      const maxOut = 4800;
-      const targetW = Math.min(maxOut, sourceImg.naturalWidth * scaleFactor);
-      const targetH = Math.min(
-        maxOut,
-        Math.round((targetW / sourceImg.naturalWidth) * sourceImg.naturalHeight)
-      );
+      let curCanvas: HTMLCanvasElement;
+      try {
+        curCanvas = await runAiUpscale(sourceImg, scaleFactor, (pct) => setAiProgress(pct));
+      } catch {
+        // Fallback to local progressive bicubic + detail enhancement if WebGL/model fetch fails
+        const maxOut = 4800;
+        const targetW = Math.min(maxOut, sourceImg.naturalWidth * scaleFactor);
+        const targetH = Math.min(
+          maxOut,
+          Math.round((targetW / sourceImg.naturalWidth) * sourceImg.naturalHeight)
+        );
+        curCanvas = document.createElement('canvas');
+        curCanvas.width = sourceImg.naturalWidth;
+        curCanvas.height = sourceImg.naturalHeight;
+        const startCtx = curCanvas.getContext('2d');
+        if (!startCtx) throw new Error('Canvas unavailable.');
+        startCtx.drawImage(sourceImg, 0, 0);
 
-      let curCanvas = document.createElement('canvas');
-      curCanvas.width = sourceImg.naturalWidth;
-      curCanvas.height = sourceImg.naturalHeight;
-      const startCtx = curCanvas.getContext('2d');
-      if (!startCtx) throw new Error('Canvas unavailable.');
-      startCtx.drawImage(sourceImg, 0, 0);
-
-      while (curCanvas.width < targetW || curCanvas.height < targetH) {
-        const nextW = Math.min(targetW, Math.round(curCanvas.width * 1.5));
-        const nextH = Math.min(targetH, Math.round(curCanvas.height * 1.5));
-        const stepCanvas = document.createElement('canvas');
-        stepCanvas.width = nextW;
-        stepCanvas.height = nextH;
-        const sCtx = stepCanvas.getContext('2d');
-        if (!sCtx) throw new Error('Canvas step failed.');
-        sCtx.imageSmoothingEnabled = true;
-        sCtx.imageSmoothingQuality = 'high';
-        sCtx.drawImage(curCanvas, 0, 0, nextW, nextH);
-        curCanvas = stepCanvas;
-        if (nextW === targetW && nextH === targetH) break;
+        while (curCanvas.width < targetW || curCanvas.height < targetH) {
+          const nextW = Math.min(targetW, Math.round(curCanvas.width * 1.5));
+          const nextH = Math.min(targetH, Math.round(curCanvas.height * 1.5));
+          const stepCanvas = document.createElement('canvas');
+          stepCanvas.width = nextW;
+          stepCanvas.height = nextH;
+          const sCtx = stepCanvas.getContext('2d');
+          if (!sCtx) throw new Error('Canvas step failed.');
+          sCtx.imageSmoothingEnabled = true;
+          sCtx.imageSmoothingQuality = 'high';
+          sCtx.drawImage(curCanvas, 0, 0, nextW, nextH);
+          curCanvas = stepCanvas;
+          if (nextW === targetW && nextH === targetH) break;
+        }
       }
 
       const finalCtx = curCanvas.getContext('2d', { willReadFrequently: true });
-      if (finalCtx) {
+      if (finalCtx && (sharpness > 0 || denoise)) {
         enhanceUpscaledDetail(finalCtx, curCanvas.width, curCanvas.height, sharpness, denoise);
       }
 
@@ -222,6 +230,7 @@ export const ImageUpscalerTool: React.FC = () => {
       setError(err instanceof Error ? err.message : 'Upscaling failed.');
     } finally {
       setIsProcessing(false);
+      setAiProgress(null);
     }
   };
 
@@ -231,10 +240,10 @@ export const ImageUpscalerTool: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[18px] font-semibold text-[#0B0B0F]">
-              Image Upscaler &amp; Sharpener (2× / 3× / 4×)
+              AI Image Upscaler (2× / 3× / 4× ESRGAN)
             </h2>
             <p className="text-[13px] text-[#474B57]">
-              Enlarge resolution up to 4×, smooth JPEG compression blocks, and sharpen edges locally.
+              Real neural super-resolution in your browser—no login, no watermarks, zero uploads.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] px-3 py-1 text-[11.5px] font-medium text-[#067647]">
@@ -340,8 +349,23 @@ export const ImageUpscalerTool: React.FC = () => {
           ) : (
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           )}
-          {isProcessing ? 'Upscaling & Sharpening…' : `Upscale ${scaleFactor}× & Sharpen`}
+          {isProcessing ? `AI Upscaling… ${aiProgress ?? 0}%` : `AI Upscale ${scaleFactor}×`}
         </button>
+
+        {isProcessing && aiProgress !== null && (
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11.5px] text-[#474B57]">
+              <span>Running ESRGAN AI super-resolution locally…</span>
+              <span className="tabular-nums font-medium">{aiProgress}%</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E6EE]">
+              <div
+                className="h-full bg-[#1B48E8] transition-all duration-200"
+                style={{ width: `${aiProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="rounded-lg border border-[#FECDCA] bg-[#FEF3F2] px-4 py-3 text-[13px] text-[#B42318]">
