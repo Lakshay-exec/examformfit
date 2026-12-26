@@ -1,4 +1,4 @@
-const CACHE_NAME = 'examformfit-v4';
+const CACHE_NAME = 'examformfit-v5';
 const APP_SHELL = [
   '/',
   '/manifest.json',
@@ -81,18 +81,15 @@ self.addEventListener('fetch', (event) => {
     }
 
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.status === 200 && response.type === 'basic') {
-              const clone = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            }
-            return response;
-          })
-          .catch(() => cached || caches.match('/'));
-        return cached || networkFetch;
-      })
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match('/')))
     );
   }
 });

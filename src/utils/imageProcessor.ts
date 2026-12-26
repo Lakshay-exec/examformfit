@@ -533,9 +533,9 @@ export async function processImageToCompliance(
   const srcW = rotated90 ? sourceImg.naturalHeight : sourceImg.naturalWidth;
   const srcH = rotated90 ? sourceImg.naturalWidth : sourceImg.naturalHeight;
 
-  // Cover-fit into photoAreaH with user zoom & pan
+  // Cover-fit into photoAreaH with full zoom-out / zoom-in & pan freedom
   const coverScale = Math.max(w / srcW, photoAreaH / srcH);
-  const effectiveScale = coverScale * Math.max(0.5, options.zoom);
+  const effectiveScale = coverScale * Math.max(0.25, options.zoom);
 
   const centerX = w / 2 + (options.panX / 100) * (w * 0.5);
   const centerY = photoAreaH / 2 + (options.panY / 100) * (photoAreaH * 0.5);

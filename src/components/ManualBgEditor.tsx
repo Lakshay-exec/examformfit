@@ -270,10 +270,15 @@ export const ManualBgEditor: React.FC<ManualBgEditorProps> = ({
       onMaskChange(cloneMask(aiMask));
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      const friendly = msg.includes('dynamically imported module')
-        ? 'AI module needs a quick page refresh (F5) to load.'
-        : msg || 'AI model could not load (check internet connection).';
-      setAiError(`${friendly} You can still use 1-Tap Magic Wand, Erase, or Restore below.`);
+      if (msg.includes('dynamically imported module')) {
+        window.location.reload();
+        return;
+      }
+      setAiError(
+        msg
+          ? `${msg} — Use Wand, Erase, or Restore below.`
+          : 'AI cutout unavailable right now. Use Wand, Erase, or Restore below.'
+      );
     } finally {
       setIsAiRunning(false);
       setAiProgress(null);
@@ -308,7 +313,7 @@ export const ManualBgEditor: React.FC<ManualBgEditorProps> = ({
         ) : (
           <Wand2 className="h-4 w-4" aria-hidden="true" />
         )}
-        {isAiRunning ? 'Running HD AI Cutout…' : 'Auto Remove Background (HD AI)'}
+        {isAiRunning ? 'Removing Background…' : 'AI Remove Background'}
       </button>
 
       {isAiRunning && aiProgress && (
@@ -342,17 +347,17 @@ export const ManualBgEditor: React.FC<ManualBgEditorProps> = ({
           onPointerCancel={commitMask}
           className="max-h-[260px] w-auto max-w-full rounded border border-[#D5DBE7] touch-none cursor-crosshair"
         />
-        <span className="mt-1.5 text-[11.5px] text-[#474B57] text-center">
+        <span className="mt-1.5 text-[11px] text-[#6B7280] text-center">
           {brushMode === 'wand'
-            ? 'Tap any colored pocket to erase it in 1 tap.'
+            ? 'Tap any colored area to erase'
             : brushMode === 'erase'
-              ? 'Drag finger/mouse to erase background behind the person.'
-              : 'Drag finger/mouse to restore clipped hair or clothes.'}
+              ? 'Drag to erase background'
+              : 'Drag to restore person'}
         </span>
       </div>
 
       {/* Clean 3-Tab Tool Selector */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[#F7F8FA] p-1 border border-[#E2E6EE]">
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#F7F8FA] p-1 border border-[#E2E6EE]">
         <button
           type="button"
           onClick={() => setBrushMode('wand')}
@@ -363,7 +368,7 @@ export const ManualBgEditor: React.FC<ManualBgEditorProps> = ({
           }`}
         >
           <Pipette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          1-Tap Wand
+          Wand
         </button>
         <button
           type="button"
@@ -418,7 +423,7 @@ export const ManualBgEditor: React.FC<ManualBgEditorProps> = ({
           className="inline-flex items-center justify-center gap-1 rounded-md border border-[#E2E6EE] bg-[#F7F8FA] py-1.5 text-[11.5px] font-medium text-[#0B0B0F] hover:border-[#1B48E8] cursor-pointer"
         >
           <Sparkles className="h-3 w-3 text-[#1B48E8]" aria-hidden="true" />
-          Fast Auto
+          Auto
         </button>
         <button
           type="button"

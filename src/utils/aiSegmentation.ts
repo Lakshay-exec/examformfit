@@ -13,7 +13,7 @@ export interface AiProgressInfo {
 export async function createAiPersonMaskCanvas(
   sourceImg: HTMLImageElement,
   onProgress?: (info: AiProgressInfo) => void,
-  maxDim = 900
+  maxDim = 640
 ): Promise<HTMLCanvasElement> {
   const { removeBackground } = await import('@imgly/background-removal');
 
@@ -45,9 +45,9 @@ export async function createAiPersonMaskCanvas(
     onProgress({ label, percent: pct });
   };
 
-  // Use multi-threaded SIMD WASM ('cpu') to avoid onnxruntime-web/webgpu jsep metadata mismatch in Vite bundles
+  // Use isnet_quint8 + SIMD WASM ('cpu') for reliable mobile memory usage & cross-browser compatibility
   const cutoutBlob = await removeBackground(inputBlob, {
-    model: 'isnet_fp16',
+    model: 'isnet_quint8',
     device: 'cpu',
     output: { format: 'image/png' },
     progress: handleProgress,

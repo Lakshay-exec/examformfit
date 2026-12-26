@@ -428,17 +428,39 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
           ? 'Load Sample Declaration'
           : 'Load Sample Passport Photo';
 
+  const handleFitEntireImage = () => {
+    const img = currentDraft.sourceImg;
+    if (!img) return;
+    const rotated90 = Math.abs(currentDraft.rotationDeg % 180) === 90;
+    const srcW = rotated90 ? img.naturalHeight : img.naturalWidth;
+    const srcH = rotated90 ? img.naturalWidth : img.naturalHeight;
+    const photoAreaH = currentDraft.enableDopStrip
+      ? heightPx - Math.max(28, Math.round(heightPx * 0.165))
+      : heightPx;
+    const coverScale = Math.max(widthPx / srcW, photoAreaH / srcH);
+    const containScale = Math.min(widthPx / srcW, photoAreaH / srcH);
+    const fitZoom = Math.max(0.4, Math.min(1, Number((containScale / coverScale).toFixed(2))));
+    updateCurrentDraft((prev) => ({ ...prev, zoom: fitZoom, panX: 0, panY: 0 }));
+  };
+
   const renderAdjustmentControls = (idPrefix: string) => {
     if (!currentDraft.sourceImg) return null;
     return (
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         {/* Crop, Zoom, Pan & Rotation */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[13px] font-semibold text-[#0B0B0F]">
-              Crop &amp; Alignment Controls
+              Crop &amp; Frame
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleFitEntireImage}
+                className="rounded-md border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-1 text-[12px] font-medium text-[#0B0B0F] hover:bg-[#FFFFFF] cursor-pointer"
+              >
+                Fit All
+              </button>
               <button
                 type="button"
                 onClick={() =>
@@ -450,7 +472,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                 className="inline-flex items-center gap-1 rounded-md border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-1 text-[12px] font-medium text-[#0B0B0F] hover:bg-[#FFFFFF] cursor-pointer"
               >
                 <RotateCw className="h-3 w-3" aria-hidden="true" />
-                Rotate 90°
+                90°
               </button>
               <button
                 type="button"
@@ -463,14 +485,14 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                     rotationDeg: 0,
                   }))
                 }
-                className="text-[12px] font-medium text-[#474B57] hover:text-[#0B0B0F] cursor-pointer"
+                className="px-1.5 py-1 text-[12px] font-medium text-[#474B57] hover:text-[#0B0B0F] cursor-pointer"
               >
                 Reset
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label htmlFor={`${idPrefix}-zoom-slider`} className="flex justify-between text-[12px] text-[#474B57]">
                 <span>Zoom</span>
@@ -481,8 +503,8 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
               <input
                 id={`${idPrefix}-zoom-slider`}
                 type="range"
-                min={1}
-                max={2.4}
+                min={0.4}
+                max={4}
                 step={0.05}
                 value={currentDraft.zoom}
                 onChange={(e) =>
@@ -493,7 +515,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             </div>
             <div>
               <label htmlFor={`${idPrefix}-pan-x-slider`} className="flex justify-between text-[12px] text-[#474B57]">
-                <span>Horizontal Pan</span>
+                <span>Move X</span>
                 <span className="tabular-nums font-medium text-[#0B0B0F]">
                   {currentDraft.panX}%
                 </span>
@@ -501,8 +523,8 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
               <input
                 id={`${idPrefix}-pan-x-slider`}
                 type="range"
-                min={-60}
-                max={60}
+                min={-150}
+                max={150}
                 step={2}
                 value={currentDraft.panX}
                 onChange={(e) =>
@@ -513,7 +535,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             </div>
             <div>
               <label htmlFor={`${idPrefix}-pan-y-slider`} className="flex justify-between text-[12px] text-[#474B57]">
-                <span>Vertical Pan</span>
+                <span>Move Y</span>
                 <span className="tabular-nums font-medium text-[#0B0B0F]">
                   {currentDraft.panY}%
                 </span>
@@ -521,8 +543,8 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
               <input
                 id={`${idPrefix}-pan-y-slider`}
                 type="range"
-                min={-60}
-                max={60}
+                min={-150}
+                max={150}
                 step={2}
                 value={currentDraft.panY}
                 onChange={(e) =>
@@ -536,17 +558,12 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
 
         {/* Photo Mode: White / Solid Background Changer */}
         {isPhoto && (
-          <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
+          <div className="rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="text-[13px] font-semibold text-[#0B0B0F]">
-                  White Background Changer
-                </span>
-                <p className="text-[11.5px] text-[#474B57]">
-                  Replaces uneven wall or colored backdrops with pure white (#FFFFFF) for passport &amp; exam portals.
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[36px]">
+              <span className="text-[13px] font-semibold text-[#0B0B0F]">
+                Background
+              </span>
+              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[32px]">
                 <input
                   type="checkbox"
                   checked={currentDraft.enableBgReplace}
@@ -563,65 +580,32 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             </div>
 
             {currentDraft.enableBgReplace && (
-              <div className="space-y-3 pt-1">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <span className="block text-[11.5px] font-medium text-[#474B57] mb-1.5">
-                      Background Color
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { hex: '#FFFFFF', label: 'Pure White' },
-                        { hex: '#F8FAFC', label: 'Off-White' },
-                        { hex: '#E8F1FF', label: 'Light Blue' },
-                      ].map((opt) => (
-                        <button
-                          key={opt.hex}
-                          type="button"
-                          onClick={() =>
-                            updateCurrentDraft((prev) => ({ ...prev, bgColor: opt.hex }))
-                          }
-                          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12px] font-medium cursor-pointer ${
-                            currentDraft.bgColor === opt.hex
-                              ? 'border-[#1B48E8] bg-[#EEF2FF] text-[#1B48E8]'
-                              : 'border-[#E2E6EE] bg-[#FFFFFF] text-[#474B57]'
-                          }`}
-                        >
-                          <span
-                            className="h-3 w-3 rounded-full border border-[#CBD5E1]"
-                            style={{ backgroundColor: opt.hex }}
-                          />
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`${idPrefix}-bg-tolerance-slider`}
-                      className="flex justify-between text-[12px] text-[#474B57]"
-                    >
-                      <span>Auto-Detect Sensitivity</span>
-                      <span className="tabular-nums font-medium text-[#0B0B0F]">
-                        {currentDraft.bgTolerance}
-                      </span>
-                    </label>
-                    <input
-                      id={`${idPrefix}-bg-tolerance-slider`}
-                      type="range"
-                      min={15}
-                      max={80}
-                      step={2}
-                      value={currentDraft.bgTolerance}
-                      onChange={(e) =>
-                        updateCurrentDraft((prev) => ({
-                          ...prev,
-                          bgTolerance: Number(e.target.value),
-                        }))
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { hex: '#FFFFFF', label: 'White' },
+                    { hex: '#F8FAFC', label: 'Off-White' },
+                    { hex: '#E8F1FF', label: 'Light Blue' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.hex}
+                      type="button"
+                      onClick={() =>
+                        updateCurrentDraft((prev) => ({ ...prev, bgColor: opt.hex }))
                       }
-                      className="mt-1 h-7 w-full accent-[#1B48E8] cursor-pointer"
-                    />
-                  </div>
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-medium cursor-pointer ${
+                        currentDraft.bgColor === opt.hex
+                          ? 'border-[#1B48E8] bg-[#EEF2FF] text-[#1B48E8]'
+                          : 'border-[#E2E6EE] bg-[#FFFFFF] text-[#474B57]'
+                      }`}
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full border border-[#CBD5E1]"
+                        style={{ backgroundColor: opt.hex }}
+                      />
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
 
                 {currentDraft.sourceImg && (
@@ -635,6 +619,33 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                     }
                   />
                 )}
+
+                <div>
+                  <label
+                    htmlFor={`${idPrefix}-bg-tolerance-slider`}
+                    className="flex justify-between text-[11.5px] text-[#474B57]"
+                  >
+                    <span>Wand / Auto Sensitivity</span>
+                    <span className="tabular-nums font-medium text-[#0B0B0F]">
+                      {currentDraft.bgTolerance}
+                    </span>
+                  </label>
+                  <input
+                    id={`${idPrefix}-bg-tolerance-slider`}
+                    type="range"
+                    min={15}
+                    max={80}
+                    step={2}
+                    value={currentDraft.bgTolerance}
+                    onChange={(e) =>
+                      updateCurrentDraft((prev) => ({
+                        ...prev,
+                        bgTolerance: Number(e.target.value),
+                      }))
+                    }
+                    className="mt-1 h-6 w-full accent-[#1B48E8] cursor-pointer"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -642,17 +653,12 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
 
         {/* Photo Mode: Optional Name & Date of Photo (DOP) Strip */}
         {isPhoto && (
-          <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
+          <div className="rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="text-[13px] font-semibold text-[#0B0B0F]">
-                  Name &amp; Date of Photo (DOP) White Strip
-                </span>
-                <p className="text-[11.5px] text-[#474B57]">
-                  Required for UPSC, TNPSC, and NTA NEET/JEE forms—rendered cleanly at the bottom without stretching facial pixels.
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[36px]">
+              <span className="text-[13px] font-semibold text-[#0B0B0F]">
+                Name &amp; Date Strip (DOP)
+              </span>
+              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[32px]">
                 <input
                   type="checkbox"
                   checked={currentDraft.enableDopStrip}
@@ -664,15 +670,15 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                   }
                   className="h-4 w-4 rounded accent-[#1B48E8] cursor-pointer"
                 />
-                Enable DOP
+                Enable
               </label>
             </div>
 
             {currentDraft.enableDopStrip && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label htmlFor={`${idPrefix}-dop-name-input`} className="block text-[11.5px] font-medium text-[#474B57]">
-                    Candidate Full Name
+                    Full Name
                   </label>
                   <input
                     id={`${idPrefix}-dop-name-input`}
@@ -681,13 +687,13 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                     onChange={(e) =>
                       updateCurrentDraft((prev) => ({ ...prev, dopName: e.target.value }))
                     }
-                    placeholder="e.g. AARAV SHARMA"
+                    placeholder="AARAV SHARMA"
                     className="mt-1 w-full rounded-md border border-[#E2E6EE] bg-[#FFFFFF] px-2.5 py-1.5 text-[13px] text-[#0B0B0F]"
                   />
                 </div>
                 <div>
                   <label htmlFor={`${idPrefix}-dop-date-input`} className="block text-[11.5px] font-medium text-[#474B57]">
-                    Date of Photo (DD-MM-YYYY)
+                    Date (DD-MM-YYYY)
                   </label>
                   <input
                     id={`${idPrefix}-dop-date-input`}
@@ -707,18 +713,13 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
 
         {/* Signature / Declaration Mode: Adaptive Local-Threshold Shadow Cleaner */}
         {isSignatureLike && (
-          <div className="rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 space-y-3">
+          <div className="rounded-xl border border-[#E2E6EE] bg-[#F7F8FA] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0B0B0F]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#1B48E8]" aria-hidden="true" />
-                  Adaptive Shadow &amp; Notebook Line Cleaner
-                </span>
-                <p className="text-[11.5px] text-[#474B57]">
-                  Removes grey/yellow phone-camera shadows and faint ruled lines while keeping blue/black ink razor sharp.
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[36px]">
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0B0B0F]">
+                <Sparkles className="h-3.5 w-3.5 text-[#1B48E8]" aria-hidden="true" />
+                Shadow &amp; Paper Cleaner
+              </span>
+              <label className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#0B0B0F] cursor-pointer shrink-0 min-h-[32px]">
                 <input
                   type="checkbox"
                   checked={currentDraft.enableShadowCleaner}
@@ -735,13 +736,13 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
             </div>
 
             {currentDraft.enableShadowCleaner && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label
                     htmlFor={`${idPrefix}-shadow-strength-slider`}
                     className="flex justify-between text-[12px] text-[#474B57]"
                   >
-                    <span>Background Whiten Strength</span>
+                    <span>Whitening</span>
                     <span className="tabular-nums font-medium text-[#0B0B0F]">
                       {currentDraft.shadowStrength}%
                     </span>
@@ -767,7 +768,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                     htmlFor={`${idPrefix}-ink-boost-slider`}
                     className="flex justify-between text-[12px] text-[#474B57]"
                   >
-                    <span>Ink Sharpness Boost</span>
+                    <span>Ink Sharpness</span>
                     <span className="tabular-nums font-medium text-[#0B0B0F]">
                       {currentDraft.inkBoost}%
                     </span>
