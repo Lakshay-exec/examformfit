@@ -16,7 +16,8 @@ export type WorkspaceMode =
   | 'video-to-jpg'
   | 'video-to-audio'
   | 'pdf-editor'
-  | 'office-to-pdf';
+  | 'office-to-pdf'
+  | 'image-converter';
 
 export type SubdomainSuite = 'main' | 'pdf' | 'img' | 'video';
 
@@ -30,6 +31,14 @@ export interface ConverterLinkItem {
 }
 
 export const CONVERTER_LINKS: ConverterLinkItem[] = [
+  {
+    path: '/image-converter',
+    mode: 'image-converter',
+    suite: 'img',
+    label: 'Any Image Converter (PNG/JPG/BMP/WEBP/ICO)',
+    shortLabel: 'Any → Any Image',
+    shortDesc: 'Convert PNG, JPG, WEBP, BMP, ICO, SVG, AVIF & HEIC offline',
+  },
   {
     path: '/heic-to-jpg',
     mode: 'heic-to-jpg',
@@ -132,7 +141,8 @@ export function isConverterMode(mode: WorkspaceMode): boolean {
     mode === 'video-to-jpg' ||
     mode === 'video-to-audio' ||
     mode === 'pdf-editor' ||
-    mode === 'office-to-pdf'
+    mode === 'office-to-pdf' ||
+    mode === 'image-converter'
   );
 }
 
@@ -154,6 +164,7 @@ export interface RouteConfig {
   path: string;
   title: string;
   metaDescription: string;
+  keywords?: string;
   h1: string;
   subtitle: string;
   workspaceMode: WorkspaceMode;
@@ -172,6 +183,8 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
     title: 'ExamFormFit (Exam Form Fit) — Free No-Login Document Resizer',
     metaDescription:
       'ExamFormFit (Exam Form Fit): Free, unlimited, no-login photo & signature resizer, 200/300 DPI fixer, PDF compressor & video converters. Zero uploads.',
+    keywords:
+      'exam photo resizer, exam form fit, ssc photo signature resizer 10kb to 20kb, upsc otr photo resizer, pan card 200 dpi photo resizer, ibps 4 in 1 kit, neet photo resizer, passport photo white background, pdf compressor under 100kb, no login, unlimited',
     h1: 'ExamFormFit — Exam, Visa & Portal Document Resizer (Free, Unlimited, No Login)',
     subtitle:
       'Exam Form Fit lets you resize photos, clean signature shadows, patch 200/300 DPI headers, compress PDFs under 100KB, and convert videos—unlimited, no login, 100% locally on your device.',
@@ -600,6 +613,8 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
     title: 'Free Video Compressor & MP4/WebM Converter — ExamFormFit',
     metaDescription:
       'Compress and resize MP4, MOV, and WebM videos locally in-browser with no login, no watermarks, and unlimited files. Shrink videos under MB limits.',
+    keywords:
+      'video compressor online free, reduce video size mb, compress mp4 online no watermark, mov to mp4 converter, video to jpg frame extractor, mp4 to wav audio extractor, no login, unlimited',
     h1: 'Local Video Compressor & MP4 / WebM Converter',
     subtitle:
       'Free, unlimited, no-login video compression and resolution downscaling (1080p/720p/480p/360p) processed 100% on your device.',
@@ -721,11 +736,32 @@ export const ROUTE_CONFIGS: Record<string, RouteConfig> = {
     pageType: 'info',
     faqs: [],
   },
+  '/image-converter': {
+    path: '/image-converter',
+    title: 'Free Image Converter (PNG, JPG, BMP, WEBP, ICO) — ExamFormFit',
+    metaDescription:
+      'Convert any image format locally: PNG to JPG, PNG to BMP, JPG to PNG, WEBP to PNG, HEIC to JPG, SVG to PNG & ICO icon maker. Unlimited, no login.',
+    keywords:
+      'image converter online free, png to jpg, jpg to png, png to bmp converter, bmp to jpg, webp to png, heic to jpg, svg to png, avif to jpg, image to ico converter, batch image converter no login, unlimited',
+    h1: 'Universal Any-to-Any Image Converter',
+    subtitle:
+      'Convert PNG, JPG, WEBP, BMP, ICO, SVG, AVIF, GIF, or HEIC to any format with resize & quality control—unlimited, no login.',
+    workspaceMode: 'image-converter',
+    pageType: 'tool',
+    faqs: [
+      {
+        question: 'Which image formats can I convert here?',
+        answer: 'You can upload JPG, PNG, WEBP, HEIC/HEIF, BMP, SVG, GIF, AVIF, or ICO and convert them to JPG, PNG, WEBP, BMP, ICO, or AVIF locally in your browser with zero server uploads.',
+      },
+    ],
+  },
   '/pdf-editor': {
     path: '/pdf-editor',
-    title: 'Free Online PDF Editor (Sign, Text, Whiteout) — ExamFormFit',
+    title: 'Free Online PDF Editor (Edit Text, Sign, Whiteout) — ExamFormFit',
     metaDescription:
-      'Edit PDFs locally in your browser: draw signatures, add text, highlight, whiteout, rotate/delete pages, watermark & number pages. No login, zero uploads.',
+      'Edit text inside PDF, draw signatures, highlight, whiteout, rotate/delete pages, watermark & number pages locally. Free, unlimited, no login.',
+    keywords:
+      'free pdf editor online, edit text in pdf online free, sign pdf online no login, whiteout pdf, highlight pdf, rotate pdf pages, delete pdf pages, pdf watermark, merge pdf, pdf to jpg 300 dpi, unlock aadhaar pdf',
     h1: 'Interactive PDF Editor (Zero Uploads, Unlimited)',
     subtitle:
       'Sign, add text, highlight, whiteout, rotate or delete pages, and add watermarks or page numbers—100% locally in your browser.',
@@ -784,7 +820,7 @@ export function resolveRouteConfig(pathname: string): RouteConfig {
   if (normalized === '/') {
     const sub = getActiveSubdomain();
     if (sub === 'pdf') return { ...ROUTE_CONFIGS['/pdf-editor'], path: '/' };
-    if (sub === 'img') return { ...ROUTE_CONFIGS['/heic-to-jpg'], path: '/' };
+    if (sub === 'img') return { ...ROUTE_CONFIGS['/image-converter'], path: '/' };
     if (sub === 'video') return { ...ROUTE_CONFIGS['/video-compressor'], path: '/' };
   }
   return ROUTE_CONFIGS[normalized] ?? ROUTE_CONFIGS['/'];

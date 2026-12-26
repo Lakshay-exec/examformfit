@@ -32,13 +32,10 @@ export const AdSlot: React.FC<AdSlotProps> = ({ variant, className = '' }) => {
     <aside
       aria-label={`Advertisement placeholder (${config.dimensions})`}
       data-ad-slot={config.slotId}
-      className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D5DBE7] bg-[#FFFFFF]/80 px-4 py-3 text-center select-none ${config.heightClass} ${className}`}
+      className={`flex items-center justify-center rounded-xl border border-dashed border-[#E2E6EE] bg-[#FFFFFF]/60 px-4 py-3 text-center select-none ${config.heightClass} ${className}`}
     >
-      <span className="text-[11px] font-medium tracking-wide text-[#6B7280]">
-        Advertisement · Reserved Slot ({config.dimensions})
-      </span>
-      <span className="mt-1 text-[11.5px] text-[#8C93A4]">
-        AdSense ready · Zero layout shift when blocked · Never obstructs document tools
+      <span className="text-[11px] font-medium tracking-wide text-[#9CA3AF] uppercase">
+        Advertisement
       </span>
     </aside>
   );

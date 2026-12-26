@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, ChevronDown, HelpCircle, Wrench } from 'lucide-react';
-import { CONVERTER_LINKS, type RouteConfig } from '../data/routes';
+import { CONVERTER_LINKS, isConverterMode, type RouteConfig } from '../data/routes';
 import { AdSlot } from './AdSlot';
 
 interface RouteSeoSectionsProps {
@@ -131,39 +131,41 @@ export const RouteSeoSections: React.FC<RouteSeoSectionsProps> = ({ route, onNav
         </section>
       )}
 
-      {/* Local Converters Suite Cross-Links */}
-      <section className="rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-5 sm:p-6">
-        <h2 className="text-[22px] font-normal text-[#0B0B0F]">
-          Local Browser Converters (Zero Server Uploads)
-        </h2>
-        <p className="mt-1 text-[13px] text-[#474B57]">
-          Convert HEIC, WEBP, PNG, and PDF files offline on your device, then send outputs directly to the Portal Validator.
-        </p>
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {CONVERTER_LINKS.filter((c) => c.path !== route.path).map((conv) => (
-            <a
-              key={conv.path}
-              href={conv.path}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate(conv.path);
-              }}
-              className="group flex flex-col justify-between rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 hover:border-[#1B48E8] hover:bg-[#FFFFFF] transition-colors"
-            >
-              <div>
-                <div className="text-[13.5px] font-semibold text-[#0B0B0F] group-hover:text-[#1B48E8] transition-colors">
-                  {conv.label}
+      {/* Suite-Scoped Converters Cross-Links (only shown on converter/subdomain pages to keep exam pages clean) */}
+      {isConverterMode(route.workspaceMode) && (
+        <section className="rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-5 sm:p-6">
+          <h2 className="text-[20px] font-normal text-[#0B0B0F]">
+            More Tools in This Suite
+          </h2>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {CONVERTER_LINKS.filter((c) => {
+              const currentSuite = CONVERTER_LINKS.find((x) => x.mode === route.workspaceMode)?.suite;
+              return c.path !== route.path && (!currentSuite || c.suite === currentSuite);
+            }).map((conv) => (
+              <a
+                key={conv.path}
+                href={conv.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate(conv.path);
+                }}
+                className="group flex flex-col justify-between rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] p-3.5 hover:border-[#1B48E8] hover:bg-[#FFFFFF] transition-colors"
+              >
+                <div>
+                  <div className="text-[13.5px] font-semibold text-[#0B0B0F] group-hover:text-[#1B48E8] transition-colors">
+                    {conv.label}
+                  </div>
+                  <div className="mt-1 text-[12px] text-[#474B57]">{conv.shortDesc}</div>
                 </div>
-                <div className="mt-1 text-[12px] text-[#474B57]">{conv.shortDesc}</div>
-              </div>
-              <div className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-[#1B48E8]">
-                Open Converter
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
+                <div className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-[#1B48E8]">
+                  Open Tool
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Dedicated Portal Tools Directory Links */}
       <section className="rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-5 sm:p-6">

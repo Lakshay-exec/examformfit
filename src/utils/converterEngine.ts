@@ -184,7 +184,7 @@ async function getPdfJs() {
 
 function canvasToBlobBytes(
   canvas: HTMLCanvasElement,
-  mime: 'image/jpeg' | 'image/png',
+  mime: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/avif',
   quality?: number
 ): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {
@@ -609,6 +609,200 @@ export async function unlockPasswordProtectedPdf(
 }
 
 // ==================== SAMPLE GENERATORS FOR CONVERTERS ====================
+
+export type UniversalImageOutputFormat = 'JPG' | 'PNG' | 'WEBP' | 'BMP' | 'ICO' | 'AVIF';
+
+export interface UniversalImageConvertedItem {
+  id: string;
+  originalName: string;
+  originalSizeKb: number;
+  outputName: string;
+  outputFile: File;
+  bytes: Uint8Array;
+  objectUrl: string;
+  widthPx: number;
+  heightPx: number;
+  sizeKb: number;
+  format: UniversalImageOutputFormat;
+}
+
+function encodeCanvasToBmp24(canvas: HTMLCanvasElement): Uint8Array {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable for BMP encoding.');
+  const w = canvas.width;
+  const h = canvas.height;
+  const imgData = ctx.getImageData(0, 0, w, h).data;
+  const rowSize = Math.floor((24 * w + 31) / 32) * 4;
+  const pixelArraySize = rowSize * h;
+  const fileSize = 54 + pixelArraySize;
+  const buf = new ArrayBuffer(fileSize);
+  const view = new DataView(buf);
+  const out = new Uint8Array(buf);
+
+  // BITMAPFILEHEADER (14 bytes)
+  view.setUint8(0, 0x42); // 'B'
+  view.setUint8(1, 0x4d); // 'M'
+  view.setUint32(2, fileSize, true);
+  view.setUint32(10, 54, true);
+
+  // BITMAPINFOHEADER (40 bytes)
+  view.setUint32(14, 40, true);
+  view.setInt32(18, w, true);
+  view.setInt32(22, h, true);
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  view.setUint32(34, pixelArraySize, true);
+
+  // BMP stores rows bottom-to-top in BGR order
+  for (let y = 0; y < h; y++) {
+    const srcRow = (h - 1 - y) * w * 4;
+    const dstRow = 54 + y * rowSize;
+    for (let x = 0; x < w; x++) {
+      const si = srcRow + x * 4;
+      const di = dstRow + x * 3;
+      out[di] = imgData[si + 2];     // B
+      out[di + 1] = imgData[si + 1]; // G
+      out[di + 2] = imgData[si];     // R
+    }
+  }
+  return out;
+}
+
+function wrapPngAsIco(pngBytes: Uint8Array, width: number, height: number): Uint8Array {
+  const wByte = width >= 256 ? 0 : width;
+  const hByte = height >= 256 ? 0 : height;
+  const out = new Uint8Array(22 + pngBytes.length);
+  const view = new DataView(out.buffer);
+  view.setUint16(0, 0, true); // reserved
+  view.setUint16(2, 1, true); // 1 = ICO
+  view.setUint16(4, 1, true); // 1 image
+  view.setUint8(6, wByte);
+  view.setUint8(7, hByte);
+  view.setUint8(8, 0);
+  view.setUint8(9, 0);
+  view.setUint16(10, 1, true);
+  view.setUint16(12, 32, true);
+  view.setUint32(14, pngBytes.length, true);
+  view.setUint32(18, 22, true);
+  out.set(pngBytes, 22);
+  return out;
+}
+
+export async function convertAnyImageFile(
+  file: File,
+  options: {
+    outputFormat: UniversalImageOutputFormat;
+    quality: number; // 0.1 .. 1.0
+    flattenWhite: boolean;
+    scalePercent: number; // 25 .. 100
+    maxWidth?: number | null;
+    maxHeight?: number | null;
+    maxKb?: number | null;
+  }
+): Promise<UniversalImageConvertedItem> {
+  const normalizedBlob = await normalizeInputImageFile(file);
+  const img = await loadImageFromBlob(normalizedBlob);
+
+  let outW = Math.max(1, Math.round((img.naturalWidth * options.scalePercent) / 100));
+  let outH = Math.max(1, Math.round((img.naturalHeight * options.scalePercent) / 100));
+
+  if (options.maxWidth && outW > options.maxWidth) {
+    const ratio = options.maxWidth / outW;
+    outW = options.maxWidth;
+    outH = Math.max(1, Math.round(outH * ratio));
+  }
+  if (options.maxHeight && outH > options.maxHeight) {
+    const ratio = options.maxHeight / outH;
+    outH = options.maxHeight;
+    outW = Math.max(1, Math.round(outW * ratio));
+  }
+
+  // ICO icons must be <= 256x256
+  if (options.outputFormat === 'ICO') {
+    const icoMax = 256;
+    if (outW > icoMax || outH > icoMax) {
+      const s = icoMax / Math.max(outW, outH);
+      outW = Math.max(16, Math.round(outW * s));
+      outH = Math.max(16, Math.round(outH * s));
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable.');
+
+  if (options.flattenWhite || options.outputFormat === 'JPG' || options.outputFormat === 'BMP') {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, outW, outH);
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, outW, outH);
+
+  let outBytes: Uint8Array;
+  let mime: string;
+  let ext = options.outputFormat.toLowerCase();
+
+  if (options.outputFormat === 'BMP') {
+    outBytes = encodeCanvasToBmp24(canvas);
+    mime = 'image/bmp';
+  } else if (options.outputFormat === 'ICO') {
+    const pngBytes = await canvasToBlobBytes(canvas, 'image/png', 1);
+    outBytes = wrapPngAsIco(pngBytes, outW, outH);
+    mime = 'image/x-icon';
+  } else if (options.outputFormat === 'PNG') {
+    outBytes = await canvasToBlobBytes(canvas, 'image/png', 1);
+    mime = 'image/png';
+  } else if (options.outputFormat === 'AVIF') {
+    outBytes = await canvasToBlobBytes(canvas, 'image/avif', options.quality);
+    mime = 'image/avif';
+  } else if (options.outputFormat === 'WEBP') {
+    outBytes = await canvasToBlobBytes(canvas, 'image/webp', options.quality);
+    mime = 'image/webp';
+  } else {
+    // JPG with optional max-KB binary search
+    mime = 'image/jpeg';
+    if (options.maxKb && options.maxKb > 0) {
+      const cap = options.maxKb * 1024;
+      let lo = 0.15;
+      let hi = options.quality;
+      let best = await canvasToBlobBytes(canvas, 'image/jpeg', lo);
+      for (let i = 0; i < 7; i++) {
+        const mid = (lo + hi) / 2;
+        const attempt = await canvasToBlobBytes(canvas, 'image/jpeg', mid);
+        if (attempt.length <= cap) {
+          best = attempt;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      outBytes = patchJpegDpi(best, 96);
+    } else {
+      outBytes = patchJpegDpi(await canvasToBlobBytes(canvas, 'image/jpeg', options.quality), 96);
+    }
+  }
+
+  const outputName = replaceFileExtension(file.name, ext);
+  const blob = new Blob([outBytes.buffer as ArrayBuffer], { type: mime });
+  const outputFile = new File([blob], outputName, { type: mime });
+
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    originalName: file.name,
+    originalSizeKb: Math.round((file.size / 1024) * 10) / 10,
+    outputName,
+    outputFile,
+    bytes: outBytes,
+    objectUrl: URL.createObjectURL(blob),
+    widthPx: outW,
+    heightPx: outH,
+    sizeKb: Math.round((outBytes.length / 1024) * 10) / 10,
+    format: options.outputFormat,
+  };
+}
 
 export async function generateSamplePdfFile(title: string, pageCount = 2): Promise<File> {
   const pdfDoc = await PDFDocument.create();

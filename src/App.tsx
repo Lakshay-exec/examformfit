@@ -61,6 +61,11 @@ const OfficeToPdfConverter = lazy(() =>
     default: m.OfficeToPdfConverter,
   }))
 );
+const UniversalImageConverter = lazy(() =>
+  import('./components/converters/UniversalImageConverter').then((m) => ({
+    default: m.UniversalImageConverter,
+  }))
+);
 const PresetsDirectory = lazy(() =>
   import('./components/PresetsDirectory').then((m) => ({ default: m.PresetsDirectory }))
 );
@@ -121,6 +126,9 @@ export default function App() {
     const canonicalHref = route.path === '/' ? `${activeBaseUrl}/` : `${activeBaseUrl}${route.path}`;
 
     setMeta('meta[name="description"]', route.metaDescription);
+    if (route.keywords) {
+      setMeta('meta[name="keywords"]', route.keywords);
+    }
     setMeta('meta[property="og:title"]', route.title);
     setMeta('meta[property="og:description"]', route.metaDescription);
     setMeta('meta[property="og:url"]', canonicalHref);
@@ -476,6 +484,8 @@ export default function App() {
               {activeMode === 'office-to-pdf' && (
                 <OfficeToPdfConverter onSendPdfToValidator={handleSendPdfToValidator} />
               )}
+
+              {activeMode === 'image-converter' && <UniversalImageConverter />}
             </Suspense>
 
             {/* Top Leaderboard Ad Slot placed cleanly right below the primary workspace so the interactive tool stays strictly above the fold */}
