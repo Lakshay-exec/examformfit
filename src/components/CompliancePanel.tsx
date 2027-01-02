@@ -50,8 +50,8 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Live Preview & Compliance Header Card */}
-      <div className="rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E6EE]">
+      <div className="rounded-xl border border-slate-200/80 bg-[#FFFFFF] p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
           <div>
             <h2 className="text-[20px] font-normal text-[#0B0B0F] leading-tight">
               Pre-Flight Compliance Validator
@@ -63,10 +63,11 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
 
           {compliance ? (
             <span
+              key={compliance.overallStatus}
               data-testid="overall-compliance-badge"
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-semibold tabular-nums whitespace-nowrap ${
                 compliance.overallStatus === 'PASS'
-                  ? 'bg-[#ECFDF3] text-[#067647]'
+                  ? 'bg-[#ECFDF3] text-[#067647] animate-pass-enter'
                   : 'bg-[#FEF3F2] text-[#B42318]'
               }`}
             >
@@ -282,12 +283,12 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
         )}
 
         {/* Primary Download CTA */}
-        <div className="mt-4 pt-3 border-t border-[#E2E6EE]">
+        <div className="mt-4 pt-3 border-t border-slate-200/80">
           <button
             type="button"
             disabled={!result || isProcessing}
             onClick={onDownload}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B48E8] px-4 py-2.5 text-[14px] font-medium text-white shadow-xs transition-colors hover:bg-[#1438BA] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B48E8] px-4 py-2.5 text-[14px] font-medium text-white shadow-xs transition-all duration-150 hover:-translate-y-[1px] hover:bg-[#1438BA] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
           >
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             {result ? (

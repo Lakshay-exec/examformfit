@@ -869,6 +869,16 @@ export function getSubdomainOrigin(suite: SubdomainSuite): string {
   return SITE_URL;
 }
 
+export function getSuiteHref(suite: SubdomainSuite): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.vercel.app')) {
+      return suite === 'main' ? '/' : `/?subdomain=${suite}`;
+    }
+  }
+  return `${getSubdomainOrigin(suite)}/`;
+}
+
 export function isPdfSubdomainHost(): boolean {
   return getActiveSubdomain() === 'pdf';
 }

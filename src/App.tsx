@@ -5,8 +5,10 @@ import {
   SITE_URL,
   getActiveSubdomain,
   getSubdomainOrigin,
+  getSuiteHref,
   isConverterMode,
   resolveRouteConfig,
+  type SubdomainSuite,
   type WorkspaceMode,
 } from './data/routes';
 import { Navbar } from './components/Navbar';
@@ -288,6 +290,14 @@ export default function App() {
 
   const resolvedInitialPresetId = queryPresetId ?? route.defaultPresetId;
   const onConverterPage = isConverterMode(activeMode);
+  const activeSubdomain = getActiveSubdomain();
+
+  const subdomainPills: { suite: SubdomainSuite; host: string; label: string }[] = [
+    { suite: 'main', host: 'examformfit.tech', label: 'Exams & IDs' },
+    { suite: 'pdf', host: 'pdf.examformfit.tech', label: 'Assignments & PDF' },
+    { suite: 'img', host: 'img.examformfit.tech', label: 'Images' },
+    { suite: 'video', host: 'video.examformfit.tech', label: 'Video' },
+  ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-[#0B0B0F]">
@@ -303,6 +313,29 @@ export default function App() {
             <p className="mt-1.5 text-[14px] sm:text-[15px] leading-relaxed text-[#474B57]">
               {route.subtitle}
             </p>
+            <div
+              aria-label="Dedicated tool suites"
+              className="mt-2.5 flex flex-wrap items-center gap-1.5"
+            >
+              {subdomainPills.map((pill) => {
+                const isActive = activeSubdomain === pill.suite;
+                return (
+                  <a
+                    key={pill.suite}
+                    href={getSuiteHref(pill.suite)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-all duration-150 hover:-translate-y-[1px] whitespace-nowrap ${
+                      isActive
+                        ? 'border-[#1B48E8]/30 bg-[#1B48E8]/8 text-[#1B48E8] shadow-xs'
+                        : 'border-slate-200/80 bg-[#FFFFFF] text-[#474B57] hover:border-[#1B48E8]/40 hover:text-[#0B0B0F] shadow-xs'
+                    }`}
+                  >
+                    <span className="font-semibold">{pill.host}</span>
+                    <span className="text-[#9CA3AF]">·</span>
+                    <span>{pill.label}</span>
+                  </a>
+                );
+              })}
+            </div>
           </div>
 
           {/* Interactive Tool Mode Switcher (Primary Tools vs Converter Suite Bar) */}
@@ -419,24 +452,25 @@ export default function App() {
         {/* Interactive Above-the-Fold Workspace */}
         {route.pageType === 'tool' && (
           <>
-            {(activeMode === 'validator' || activeMode === 'kit') && (
-              <DocumentWorkspace
-                mode={activeMode}
-                initialPresetId={resolvedInitialPresetId}
-                initialKitId={route.defaultKitId}
-                handoffFile={pendingHandoff?.target === 'validator' ? pendingHandoff.file : null}
-                onHandoffConsumed={clearPendingHandoff}
-                onNavigate={(p) => navigate(p)}
-              />
-            )}
+            <div key={activeMode} className="animate-tab-enter">
+              {(activeMode === 'validator' || activeMode === 'kit') && (
+                <DocumentWorkspace
+                  mode={activeMode}
+                  initialPresetId={resolvedInitialPresetId}
+                  initialKitId={route.defaultKitId}
+                  handoffFile={pendingHandoff?.target === 'validator' ? pendingHandoff.file : null}
+                  onHandoffConsumed={clearPendingHandoff}
+                  onNavigate={(p) => navigate(p)}
+                />
+              )}
 
-            <Suspense
-              fallback={
-                <div className="min-h-[340px] rounded-2xl border border-[#E2E6EE] bg-white/80 flex items-center justify-center text-sm text-[#6B7280]">
-                  Loading workspace…
-                </div>
-              }
-            >
+              <Suspense
+                fallback={
+                  <div className="min-h-[340px] rounded-2xl border border-slate-200/80 bg-white/80 shadow-xs flex items-center justify-center text-sm text-[#6B7280]">
+                    Loading workspace…
+                  </div>
+                }
+              >
               {activeMode === 'debugger' && <ErrorDebuggerWorkspace />}
 
               {activeMode === 'pdf' && (
@@ -501,6 +535,7 @@ export default function App() {
 
               {activeMode === 'image-upscaler' && <ImageUpscalerTool />}
             </Suspense>
+            </div>
 
             {/* Top Leaderboard Ad Slot placed cleanly right below the primary workspace so the interactive tool stays strictly above the fold */}
             <div className="mt-6">

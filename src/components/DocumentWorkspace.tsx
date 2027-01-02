@@ -821,7 +821,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
 
         {/* 4-in-1 Application Kit Mode Selector & Tabs */}
         {mode === 'kit' && (
-          <div className="rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-4">
+          <div className="rounded-xl border border-slate-200/80 bg-[#FFFFFF] p-5 sm:p-6 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E6EE]">
               <div className="flex items-center gap-2">
                 <Layers className="h-4 w-4 text-[#1B48E8]" aria-hidden="true" />
@@ -926,7 +926,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                 type="button"
                 disabled={readyKitResults.length === 0 || isBundlingZip}
                 onClick={handleDownloadAllKitFiles}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B0B0F] px-3.5 py-2 text-[12.5px] font-medium text-white hover:bg-[#1E2028] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B0B0F] px-3.5 py-2 text-[12.5px] font-medium text-white shadow-xs hover:-translate-y-[1px] hover:bg-[#1E2028] disabled:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer whitespace-nowrap"
               >
                 <FolderArchive className="h-3.5 w-3.5" aria-hidden="true" />
                 {isBundlingZip
@@ -938,7 +938,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
         )}
 
         {/* Preset Selector & Quick Chips */}
-        <div className="rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-4 sm:p-5 space-y-4">
+        <div className="rounded-xl border border-slate-200/80 bg-[#FFFFFF] p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <label
@@ -1047,10 +1047,10 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
                       key={p.id}
                       type="button"
                       onClick={() => setSelectedPresetId(p.id)}
-                      className={`rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-all duration-150 hover:-translate-y-[1px] cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'border-[#1B48E8] bg-[#1B48E8] text-white'
-                          : 'border-[#E2E6EE] bg-[#F7F8FA] text-[#474B57] hover:border-[#C5CCD8] hover:text-[#0B0B0F]'
+                          ? 'border-[#1B48E8] bg-[#1B48E8] text-white shadow-xs'
+                          : 'border-slate-200/80 bg-[#F7F8FA] text-[#474B57] hover:border-[#C5CCD8] hover:text-[#0B0B0F]'
                       }`}
                     >
                       {p.shortLabel}
@@ -1200,9 +1200,9 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
               const file = e.dataTransfer.files?.[0];
               if (file) handleFileLoad(file);
             }}
-            className={`rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
+            className={`rounded-xl border-2 border-dashed p-5 sm:p-6 text-center transition-all duration-150 ${
               isDragging
-                ? 'border-[#1B48E8] bg-[#1B48E8]/5'
+                ? 'border-[#1B48E8] bg-[#1B48E8]/6 ring-2 ring-[#1B48E8]/20 animate-dropzone-pulse'
                 : 'border-[#D5DBE7] bg-[#F7F8FA]/70'
             }`}
           >
@@ -1231,7 +1231,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B48E8] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#1438BA] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B48E8] px-4 py-2 text-[13px] font-medium text-white shadow-xs hover:-translate-y-[1px] hover:bg-[#1438BA] transition-all duration-150 cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 {currentDraft.sourceFileName ? 'Replace File' : 'Select Image File'}
@@ -1239,7 +1239,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={handleLoadSampleForActive}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E6EE] bg-[#FFFFFF] px-3.5 py-2 text-[13px] font-medium text-[#0B0B0F] hover:bg-[#F7F8FA] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-[#FFFFFF] px-3.5 py-2 text-[13px] font-medium text-[#0B0B0F] shadow-xs hover:-translate-y-[1px] hover:bg-[#F7F8FA] transition-all duration-150 cursor-pointer"
               >
                 <Wand2 className="h-3.5 w-3.5 text-[#1B48E8]" aria-hidden="true" />
                 {sampleButtonLabel}
@@ -1285,7 +1285,7 @@ export const DocumentWorkspace: React.FC<DocumentWorkspaceProps> = ({
 
       {/* LEFT BOTTOM (Desktop only — mobile renders controls directly below the image preview inside CompliancePanel) */}
       {currentDraft.sourceImg && (
-        <div className="hidden lg:block lg:col-span-7 rounded-xl border border-[#E2E6EE] bg-[#FFFFFF] p-4">
+        <div className="hidden lg:block lg:col-span-7 rounded-xl border border-slate-200/80 bg-[#FFFFFF] p-5 sm:p-6 shadow-xs">
           {renderAdjustmentControls('desktop')}
         </div>
       )}

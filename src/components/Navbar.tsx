@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Download, FileText, Film, Image as ImageIcon, Menu, ShieldCheck, Star, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { getActiveSubdomain, getSubdomainOrigin, type SubdomainSuite } from '../data/routes';
+import { getActiveSubdomain, getSuiteHref, type SubdomainSuite } from '../data/routes';
 
 interface NavbarProps {
   currentPath: string;
@@ -29,16 +29,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
   const [showIosInstall, setShowIosInstall] = useState(false);
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const activeSuite = getActiveSubdomain();
-
-  const buildSuiteHref = (suite: SubdomainSuite): string => {
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname.toLowerCase();
-      if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.vercel.app')) {
-        return suite === 'main' ? '/' : `/?subdomain=${suite}`;
-      }
-    }
-    return `${getSubdomainOrigin(suite)}/`;
-  };
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
     e.preventDefault();
@@ -117,8 +107,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
               </>
             ) : (
               <a
-                href={buildSuiteHref('main')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-1.5 text-[12.5px] font-medium text-[#0B0B0F] hover:border-[#1B48E8] hover:text-[#1B48E8] whitespace-nowrap"
+                href={getSuiteHref('main')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-[#F7F8FA] px-2.5 py-1.5 text-[12.5px] font-medium text-[#0B0B0F] hover:-translate-y-[1px] hover:border-[#1B48E8] hover:text-[#1B48E8] transition-all duration-150 whitespace-nowrap"
               >
                 Exam Resizer
               </a>
@@ -131,11 +121,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
                 return (
                   <a
                     key={suite}
-                    href={buildSuiteHref(suite)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors ${
+                    href={getSuiteHref(suite)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-all duration-150 hover:-translate-y-[1px] ${
                       isCurrent
-                        ? 'bg-[#1B48E8] text-white'
-                        : 'border border-[#E2E6EE] bg-[#FFFFFF] text-[#0B0B0F] hover:border-[#1B48E8] hover:text-[#1B48E8]'
+                        ? 'bg-[#1B48E8] text-white shadow-xs'
+                        : 'border border-slate-200/80 bg-[#FFFFFF] text-[#0B0B0F] hover:border-[#1B48E8] hover:text-[#1B48E8]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,8 +225,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
               <div className="grid grid-cols-2 gap-1.5">
                 {activeSuite !== 'main' && (
                   <a
-                    href={buildSuiteHref('main')}
-                    className="rounded-lg border border-[#E2E6EE] px-3 py-2 text-[13px] font-medium text-[#0B0B0F] hover:bg-[#F7F8FA]"
+                    href={getSuiteHref('main')}
+                    className="rounded-lg border border-slate-200/80 px-3 py-2 text-[13px] font-medium text-[#0B0B0F] hover:bg-[#F7F8FA]"
                   >
                     Exam Resizer
                   </a>
@@ -244,7 +234,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, onNavigate }) => {
                 {SUITE_BUTTONS.map(({ suite, label, icon: Icon }) => (
                   <a
                     key={suite}
-                    href={buildSuiteHref(suite)}
+                    href={getSuiteHref(suite)}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium ${
                       activeSuite === suite
                         ? 'bg-[#1B48E8] text-white'
